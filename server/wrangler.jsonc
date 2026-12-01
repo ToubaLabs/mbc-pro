@@ -13,6 +13,6 @@
   ],
   "vars": {
     "SITE_URL": "https://v2.monacoblackcar.mc",
-    "ALLOWED_ORIGINS": "https://v2.monacoblackcar.mc,https://v2-preprod.monacoblackcar.mc,https://mbcapps-pro.monacoblackcar.workers.dev,https://*-mbcapps-pro.monacoblackcar.workers.dev"
+    "ALLOWED_ORIGINS": "https://v2.monacoblackcar.mc,https://mbcapps-pro.monacoblackcar.workers.dev,https://*-mbcapps-pro.monacoblackcar.workers.dev,https://*.monacoblackcar.mc"
   }
 }
