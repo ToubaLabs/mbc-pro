@@ -21,7 +21,7 @@ jobs:
 
       - run: npm ci
 
-      - name: Déployer le site de préproduction
+      - name: Deploy the preproduction site
         run: npm run deploy:vinext
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
