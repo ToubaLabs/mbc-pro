@@ -83,6 +83,28 @@ describe("connexion", () => {
     assert.equal(ok.res.headers.get("access-control-allow-credentials"), "true");
     assert.equal((await call("/pro/me", { method: "OPTIONS", origin: "https://evil.example" })).res.headers.get("access-control-allow-origin"), null);
   });
+  it("autorise le Worker de production et ses previews Cloudflare sans ouvrir d'autres domaines", async () => {
+    const origins = [
+      "https://mbcapps-pro.monacoblackcar.workers.dev",
+      "https://pr-123-mbcapps-pro.monacoblackcar.workers.dev",
+    ];
+    const previewHandler = createHandler({
+      db,
+      notifier: { team: async () => {} },
+      config: configFrom({
+        ALLOWED_ORIGINS: "https://mbcapps-pro.monacoblackcar.workers.dev,https://*-mbcapps-pro.monacoblackcar.workers.dev",
+      }),
+    });
+
+    for (const origin of origins) {
+      const response = await previewHandler(new Request(`${BASE}/pro/me`, { method: "OPTIONS", headers: { Origin: origin } }), ctx);
+      assert.equal(response.headers.get("access-control-allow-origin"), origin);
+    }
+
+    const evilOrigin = "https://pr-123-mbcapps-pro.monacoblackcar.workers.dev.evil.example";
+    const response = await previewHandler(new Request(`${BASE}/pro/me`, { method: "OPTIONS", headers: { Origin: evilOrigin } }), ctx);
+    assert.equal(response.headers.get("access-control-allow-origin"), null);
+  });
 });
 
 describe("réservations", () => {

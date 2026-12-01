@@ -15,6 +15,8 @@ npx wrangler secret put ADMIN_PASSWORD          # mot de passe de /admin (solide
 npm run deploy                                  # publie, affiche l'adresse https://mbc-pro-api.<compte>.workers.dev
 ```
 
+Après cette première configuration, le workflow `.github/workflows/deploy-api-main.yml` teste l'API, applique les migrations D1 et déploie `mbc-pro-api` sur chaque push à `main` touchant l'API ou sa grille de prix. Il peut aussi être lancé manuellement depuis l'onglet **Actions**. Il utilise les secrets Actions `CLOUDFLARE_API_TOKEN` et `CLOUDFLARE_ACCOUNT_ID`.
+
 Ensuite :
 1. Dans `wrangler.jsonc` > `vars`, vérifier `SITE_URL` et `ALLOWED_ORIGINS` (les sites autorisés à appeler l'API), puis redéployer si besoin.
 2. Ouvrir `https://<adresse-de-l-api>/admin` (identifiant libre, mot de passe : `ADMIN_PASSWORD`), créer un établissement puis un utilisateur : un mot de passe provisoire s'affiche **une seule fois**, à transmettre au client.
@@ -38,7 +40,7 @@ npm test                                        # tests (SQLite en mémoire, san
 | Nom | Où | Rôle | Défaut |
 |---|---|---|---|
 | `ADMIN_PASSWORD` | secret | Mot de passe de `/admin`. **Sans lui, `/admin` est désactivé.** | — |
-| `ALLOWED_ORIGINS` | `vars` | Sites autorisés à appeler l'API (CORS), séparés par des virgules | `SITE_URL` |
+| `ALLOWED_ORIGINS` | `vars` | Origines autorisées à appeler l'API (CORS), séparées par des virgules. `*` correspond à un seul label d'hôte. | `SITE_URL` |
 | `SITE_URL` | `vars` | Adresse publique du site | `https://monacoblackcar.mc` |
 | `FORMSPREE_ENDPOINT` | `vars` | Formulaire Formspree qui reçoit les e-mails à l'équipe | celui de la page Contact |
 

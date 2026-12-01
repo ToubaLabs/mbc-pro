@@ -4,6 +4,32 @@ import { teamMessage, idOfRef } from "./messages.js";
 import { HttpError, createReservation, getReservation, listForCompany, parseTrip, toApi, updateReservation } from "./reservations.js";
 
 const MAX_BODY = 100_000;
+const escapeRegExp = (value) => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+function isAllowedOrigin(origin, allowedOrigins) {
+  if (!origin) return false;
+  if (allowedOrigins.includes(origin)) return true;
+
+  let parsedOrigin;
+  try {
+    parsedOrigin = new URL(origin);
+  } catch {
+    return false;
+  }
+  if (parsedOrigin.origin !== origin) return false;
+
+  return allowedOrigins.some((allowed) => {
+    const schemeEnd = allowed.indexOf("://");
+    if (schemeEnd < 0 || !allowed.includes("*", schemeEnd + 3)) return false;
+
+    const scheme = allowed.slice(0, schemeEnd + 3);
+    const hostPattern = allowed.slice(schemeEnd + 3);
+    if (!hostPattern || /[/:?#@]/.test(hostPattern)) return false;
+
+    const hostRegex = new RegExp(`^${hostPattern.split("*").map(escapeRegExp).join("[^.]+")}$`);
+    return `${parsedOrigin.protocol}//` === scheme && hostRegex.test(parsedOrigin.host);
+  });
+}
 
 const publicUser = (u) => ({
   id: String(u.id),
@@ -52,7 +78,7 @@ export function createHandler({ db, notifier, config }) {
 
   async function pro(request, url, path, origin, ctx) {
     // L'API n'accepte les écritures que des sites autorisés (le cookie est envoyé cross-site).
-    if (request.method !== "GET" && origin && !config.allowedOrigins.includes(origin)) throw new HttpError(403, "Origine refusée.");
+    if (request.method !== "GET" && origin && !isAllowedOrigin(origin, config.allowedOrigins)) throw new HttpError(403, "Origine refusée.");
     const token = parseCookies(request.headers.get("cookie") ?? "")[COOKIE];
     const user = await userFromToken(db, token);
     const requireUser = () => {
@@ -131,7 +157,7 @@ export function createHandler({ db, notifier, config }) {
     const url = new URL(request.url);
     const origin = request.headers.get("origin");
     const path = url.pathname.replace(/\/+$/, "") || "/";
-    const allowed = origin && config.allowedOrigins.includes(origin);
+    const allowed = isAllowedOrigin(origin, config.allowedOrigins);
     const cors = (res) => {
       if (allowed) {
         res.headers.set("Access-Control-Allow-Origin", origin);

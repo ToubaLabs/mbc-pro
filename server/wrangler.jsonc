@@ -7,11 +7,12 @@
     {
       "binding": "DB",
       "database_name": "mbc-pro",
+      "database_id": "d89ca2a1-8dad-4e33-a01d-1a8cd99c56f2",
       "migrations_dir": "migrations"
     }
   ],
   "vars": {
-    "SITE_URL": "https://monacoblackcar.mc",
-    "ALLOWED_ORIGINS": "https://monacoblackcar.mc,https://mbc-react.vercel.app"
+    "SITE_URL": "https://v2.monacoblackcar.mc",
+    "ALLOWED_ORIGINS": "https://v2.monacoblackcar.mc,https://mbcapps-pro.monacoblackcar.workers.dev,https://*-mbcapps-pro.monacoblackcar.workers.dev"
   }
 }
