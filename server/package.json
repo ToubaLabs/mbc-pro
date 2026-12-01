@@ -1,0 +1,19 @@
+{
+  "name": "mbc-pro-api",
+  "private": true,
+  "type": "module",
+  "description": "API de l'espace Pro Monaco Black Car (Cloudflare Worker + D1).",
+  "scripts": {
+    "dev": "wrangler dev --var LOCAL_DEV:1",
+    "db:migrate:local": "wrangler d1 migrations apply DB --local",
+    "db:migrate": "wrangler d1 migrations apply DB --remote",
+    "deploy": "wrangler deploy",
+    "test": "node --test"
+  },
+  "engines": {
+    "node": ">=22.18"
+  },
+  "devDependencies": {
+    "wrangler": "^4"
+  }
+}

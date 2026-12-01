@@ -1,0 +1,81 @@
+/* ==========================================================================
+   Espace Pro (v1.3) — styles ajoutés. Utilise uniquement les tokens de globals.css.
+   ========================================================================== */
+
+/* En-tête : bouton « Se connecter » / « Prénom · Pro » et menu du compte */
+.account { position: relative; }
+.account-btn { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 8px 4px; background: none; border: 0; color: var(--muted); font-size: 14px; cursor: pointer; }
+.account-btn:hover, .account-btn[aria-expanded="true"] { color: var(--pearl); }
+.account-btn--ghost { width: 24px; }
+.account__menu { position: absolute; right: 0; top: calc(100% + 10px); min-width: 240px; background: var(--graphite); border: 1px solid var(--line); border-radius: var(--radius-lg); padding: 8px; display: grid; box-shadow: 0 16px 40px rgba(0,0,0,.4); z-index: 60; }
+.account__who { display: grid; gap: 2px; padding: 10px 12px 12px; border-bottom: 1px solid var(--line); margin-bottom: 6px; }
+.account__menu a, .account__menu button { text-align: left; padding: 10px 12px; border-radius: var(--radius-md); background: none; border: 0; font-size: 14px; cursor: pointer; }
+.account__menu a:hover, .account__menu button:hover { background: var(--surface); color: var(--champagne); }
+
+/* Bandeau « Connecté(e) en tant que… » sous l'en-tête */
+.pro-banner { background: var(--pearl); color: #8a6d3b; font-size: 14px; }
+.pro-banner__inner { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 56px; padding-top: 8px; padding-bottom: 8px; }
+.pro-banner strong { font-weight: 600; }
+.pro-banner__btn { flex: none; background: var(--night); color: var(--pearl); border-radius: var(--radius-pill); padding: 8px 16px; font-size: 13px; font-weight: 600; }
+.pro-banner__btn:hover { color: var(--champagne); }
+@media (max-width: 760px) { .pro-banner { font-size: 12px; } .pro-banner__inner { min-height: 0; padding-top: 10px; padding-bottom: 10px; } }
+
+/* Panneau « Se connecter » (glisse depuis la droite) */
+.pro-panel { position: fixed; inset: 0; z-index: 90; background: rgba(0,0,0,.55); display: flex; justify-content: flex-end; animation: pro-fade .35s ease; }
+.pro-panel__box { width: min(440px, 100%); height: 100%; overflow-y: auto; background: var(--graphite); border-left: 1px solid var(--line); padding: 32px; display: grid; gap: 28px; align-content: start; animation: pro-slide .45s cubic-bezier(.22,1,.36,1); }
+@keyframes pro-fade { from { opacity: 0; } }
+@keyframes pro-slide { from { transform: translateX(56px); opacity: 0; } }
+@media (max-width: 760px) { .pro-panel__box { padding: 24px 20px; } }
+
+/* Formulaire de connexion */
+.pro-login { display: grid; gap: 16px; }
+.pro-login__type { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.pro-login__type .chip { justify-content: center; }
+.pro-login__links { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.pro-login__links .link { background: none; border: 0; padding: 0; cursor: pointer; }
+.pro-login__code { letter-spacing: .5em; font-size: 22px; }
+.pro-login .field input { background: none; border: 0; color: inherit; font: inherit; outline: none; width: 100%; }
+
+/* Page /connexion et « Mes réservations » non connecté */
+.pro-connexion { display: grid; grid-template-columns: minmax(0, 1fr) 440px; gap: 80px; align-items: center; }
+.pro-connexion__card { background: var(--graphite); color: var(--pearl); }
+.pro-connexion__card .muted { color: var(--muted); }
+@media (max-width: 960px) { .pro-connexion { grid-template-columns: 1fr; gap: 32px; } }
+
+/* Étape 3 « Confirmation » */
+.pro-recap { margin: 0; border: 1px solid var(--champagne); border-radius: 12px; background: var(--graphite); padding: 16px 20px; display: grid; gap: 6px; }
+.pro-recap__head::before { background: var(--champagne); }
+.pro-recap div { display: flex; gap: 8px; }
+.pro-recap dt { color: var(--muted); min-width: 96px; }
+.pro-recap dd { margin: 0; }
+
+/* Mes réservations */
+.pro-toast { margin: 0; padding: 14px 18px; border-radius: var(--radius-md); background: var(--night); color: var(--pearl); border-left: 3px solid var(--success); }
+.pro-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.pro-row { display: grid; grid-template-columns: minmax(0, 1fr) 140px; align-items: center; background: #fff; color: var(--night); border: 1px solid #e3dccf; border-radius: var(--radius-lg); }
+.pro-row__main { display: grid; grid-template-columns: 150px minmax(0, 1fr) 170px 70px 190px; gap: 16px; align-items: center; padding: 18px 20px; background: none; border: 0; text-align: left; cursor: pointer; color: inherit; }
+.pro-row__main:hover .pro-row__trip > span:first-child { color: #8a6d3b; }
+.pro-row__date { display: grid; }
+.pro-row__date strong { font-weight: 500; text-transform: capitalize; }
+.pro-row__trip { display: grid; gap: 2px; }
+.pro-row__price { font-weight: 600; }
+.pro-row__actions { padding-right: 20px; text-align: right; }
+.section--alt .pro-row .muted { color: #6b6862; }
+.pro-status { justify-self: start; white-space: nowrap; font-size: 12px; font-weight: 600; padding: 4px 10px; border-radius: var(--radius-pill); background: #f4ecdc; color: #8a6d3b; }
+.pro-status--confirmee { background: #e5f1ea; color: #2f6b4a; }
+.pro-status--terminee { background: #ecebe8; color: #5f5b55; }
+.pro-status--annulee { background: #f7e4e1; color: #a2483d; }
+@media (max-width: 1024px) {
+  .pro-row { grid-template-columns: 1fr; }
+  .pro-row__main { grid-template-columns: 1fr auto; gap: 6px 16px; }
+  .pro-row__trip { grid-column: 1 / -1; order: -1; }
+  .pro-row__vehicle { grid-column: 1; }
+  .pro-row__actions { padding: 0 20px 16px; text-align: left; }
+}
+
+/* Fenêtre de détail */
+.pro-detail { margin: 0; display: grid; gap: 12px; }
+.pro-detail div { display: grid; grid-template-columns: 110px 1fr; gap: 12px; }
+.pro-detail dt { color: var(--muted); font-size: 14px; }
+.pro-detail dd { margin: 0; }
+.pro-detail__actions { display: flex; gap: 10px; flex-wrap: wrap; }

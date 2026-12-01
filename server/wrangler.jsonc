@@ -1,0 +1,17 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "mbc-pro-api",
+  "main": "worker.js",
+  "compatibility_date": "2026-11-15",
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "mbc-pro",
+      "migrations_dir": "migrations"
+    }
+  ],
+  "vars": {
+    "SITE_URL": "https://monacoblackcar.mc",
+    "ALLOWED_ORIGINS": "https://monacoblackcar.mc,https://mbc-react.vercel.app"
+  }
+}

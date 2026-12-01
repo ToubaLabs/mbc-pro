@@ -1,0 +1,12 @@
+node_modules
+.next
+out
+.vercel
+.env*
+/dist/
+.vinext/
+.cloudflare/
+
+# API Pro : base SQLite locale
+/server/data/
+.wrangler/

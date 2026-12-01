@@ -1,0 +1,17 @@
+// Base SQLite en mémoire pour les tests : même schéma et même interface que D1 (voir db.js).
+import { readFileSync } from "node:fs";
+import { DatabaseSync } from "node:sqlite";
+
+export function memoryDb() {
+  const sqlite = new DatabaseSync(":memory:");
+  sqlite.exec("PRAGMA foreign_keys = ON");
+  sqlite.exec(readFileSync(new URL("./migrations/0001_init.sql", import.meta.url), "utf8"));
+  return {
+    get: async (sql, ...params) => sqlite.prepare(sql).get(...params) ?? null,
+    all: async (sql, ...params) => sqlite.prepare(sql).all(...params),
+    run: async (sql, ...params) => {
+      const r = sqlite.prepare(sql).run(...params);
+      return { lastId: Number(r.lastInsertRowid), changes: Number(r.changes) };
+    },
+  };
+}
