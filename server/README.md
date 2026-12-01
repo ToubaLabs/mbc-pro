@@ -15,7 +15,7 @@ npx wrangler secret put ADMIN_PASSWORD          # mot de passe de /admin (solide
 npm run deploy                                  # publie, affiche l'adresse https://mbc-pro-api.<compte>.workers.dev
 ```
 
-Après cette première configuration, le workflow `.github/workflows/deploy-api-main.yml` teste l'API, applique les migrations D1 et déploie `mbc-pro-api` sur chaque push à `main` touchant l'API ou sa grille de prix. Il peut aussi être lancé manuellement depuis l'onglet **Actions**. Il utilise les secrets Actions `CLOUDFLARE_API_TOKEN` et `CLOUDFLARE_ACCOUNT_ID`.
+Après cette première configuration, le workflow `.github/workflows/deploy-api-main.yml` teste l'API, applique les migrations D1 et déploie `mbc-pro-api` sur chaque push à `main` touchant l'API ou sa grille de prix. Il transmet à l'API la variable GitHub Actions `SITE_URL_PREPROD` (à définir à `https://v2-preprod.monacoblackcar.mc`). Il peut aussi être lancé manuellement depuis l'onglet **Actions**. Il utilise les secrets Actions `CLOUDFLARE_API_TOKEN_API` (token dédié à l'API, avec accès D1 et Workers Scripts) et `CLOUDFLARE_ACCOUNT_ID`.
 
 Ensuite :
 1. Dans `wrangler.jsonc` > `vars`, vérifier `SITE_URL` et `ALLOWED_ORIGINS` (les sites autorisés à appeler l'API), puis redéployer si besoin.

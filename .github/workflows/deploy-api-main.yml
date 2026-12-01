@@ -30,24 +30,37 @@ jobs:
           cache: npm
           cache-dependency-path: server/package-lock.json
 
-      - name: Installer les dépendances
+      - name: Install dependencies
         run: npm ci
         working-directory: server
 
-      - name: Tester l’API
+      - name: Test API
         run: npm test
         working-directory: server
 
-      - name: Appliquer les migrations D1
+      - name: Validate preproduction frontend URL
+        run: |
+          case "$SITE_URL" in
+            https://*) ;;
+            *)
+              echo "::error::Set the repository Actions variable SITE_URL_PREPROD to the preproduction frontend URL."
+              exit 1
+              ;;
+          esac
+        env:
+          SITE_URL: ${{ vars.SITE_URL_PREPROD }}
+
+      - name: Apply D1 migrations
         run: npm run db:migrate
         working-directory: server
         env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN_API }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
 
-      - name: Déployer l’API de préproduction
-        run: npm run deploy
+      - name: Deploy preproduction API
+        run: npm run deploy -- --var "SITE_URL:${SITE_URL}"
         working-directory: server
         env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN_API }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          SITE_URL: ${{ vars.SITE_URL_PREPROD }}
