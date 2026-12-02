@@ -18,13 +18,25 @@ export default function ProConfirm({ b }: { b: Booking }) {
   const [error, setError] = useState("");
   if (!user) return null;
 
-  if (!b.from || !b.to || !b.vehicle || !b.price) {
+  if (!b.from || !b.to || !b.vehicle) {
     return (
       <div className="container booking" style={{ display: "block" }}>
         <div className="empty">
           <h1 className="display-s">Réservation incomplète</h1>
           <p className="muted">Reprenez le formulaire pour choisir le trajet et le véhicule.</p>
           <Link href="/reserver/" className="btn btn--primary">Reprendre</Link>
+        </div>
+      </div>
+    );
+  }
+
+  if (!b.price) {
+    return (
+      <div className="container booking" style={{ display: "block" }}>
+        <div className="empty">
+          <h1 className="display-s">Trajet sur devis</h1>
+          <p className="muted">Ce trajet ne dispose pas de prix fixe. Contactez-nous pour obtenir un devis.</p>
+          <Link href="/contact/" className="btn btn--primary">Demander un devis</Link>
         </div>
       </div>
     );
