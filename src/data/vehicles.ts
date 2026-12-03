@@ -118,3 +118,28 @@ export function hourlyPrice(slug: string, hours: number, extraVan = false): numb
   if (!vehicle || !van || !Number.isInteger(hours) || hours < MIN_HOURS || hours > MAX_HOURS) return undefined;
   return (vehicle.hourly + (extraVan ? van.hourly : 0)) * hours;
 }
+
+/** Véhicule ajouté (van) quand les bagages dépassent la capacité du véhicule choisi. */
+export const EXTRA_VEHICLE_SLUG = "mercedes-classe-v";
+
+/** Véhicule proposé par défaut à la réservation : la Mercedes Classe S. */
+export const DEFAULT_VEHICLE_SLUG = "mercedes-classe-s-berline";
+
+/**
+ * Premier véhicule de la flotte (dans l'ordre de `vehicles`) qui accueille les passagers et les bagages.
+ * `exclude` écarte un véhicule (ex. celui déjà choisi).
+ */
+export function fittingVehicle(passengers: number, bags: number, exclude?: string): Vehicle | undefined {
+  return vehicles.find((v) => v.slug !== exclude && v.passengers >= passengers && v.bags >= bags);
+}
+
+/**
+ * Véhicule choisi à l'arrivée à l'étape 2 : la Classe S par défaut, sauf si elle est trop petite
+ * pour les passagers ou les bagages. Si aucun véhicule seul ne convient aux bagages, on garde
+ * un véhicule adapté aux passagers (l'étape 2 propose alors un véhicule supplémentaire).
+ */
+export function defaultVehicle(passengers: number, bags: number): Vehicle {
+  const classeS = vehicles.find((v) => v.slug === DEFAULT_VEHICLE_SLUG)!;
+  if (classeS.passengers >= passengers && classeS.bags >= bags) return classeS;
+  return fittingVehicle(passengers, bags) ?? vehicles.find((v) => v.passengers >= passengers) ?? classeS;
+}

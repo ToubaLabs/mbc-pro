@@ -200,12 +200,33 @@ export const routes: Route[] = [
   },
 ];
 
+const normalizeAddress = (value: string) =>
+  value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+
+const STREET_TYPES = new Set(["avenue", "av", "boulevard", "bd", "bvd", "rue", "route", "chemin", "via", "viale", "corso", "allee", "impasse", "quai", "place", "piazza", "promenade", "passage", "traverse"]);
+const PREPOSITIONS = new Set(["de", "du", "des", "di", "d", "la", "le", "l", "del", "della"]);
+
+/**
+ * Cherche un lieu dans une adresse normalisée, mot entier par mot entier (« nice » ne correspond pas à « venice »)
+ * et sans compter un nom de rue (« avenue de Monaco, Cap-d'Ail » ne se trouve pas à Monaco).
+ */
+function hasPlace(address: string, place: string): boolean {
+  const words = address.split(" ");
+  const target = normalizeAddress(place).split(" ");
+  for (let i = 0; i + target.length <= words.length; i++) {
+    if (!target.every((word, k) => words[i + k] === word)) continue;
+    let j = i - 1;
+    if (j >= 0 && PREPOSITIONS.has(words[j])) j--;
+    if (j >= 0 && STREET_TYPES.has(words[j])) continue;
+    return true;
+  }
+  return false;
+}
+
 export function routePrice(from: string, to: string, vehicleSlug: Vehicle["slug"]): number | undefined {
-  const normalize = (value: string) =>
-    value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
-  const origin = normalize(from);
-  const destination = normalize(to);
-  const isMonaco = (value: string) => value.includes("monaco") || value.includes("monte carlo");
+  const origin = normalizeAddress(from);
+  const destination = normalizeAddress(to);
+  const isMonaco = (value: string) => hasPlace(value, "monaco") || hasPlace(value, "monte carlo");
   const originIsMonaco = isMonaco(origin);
   const destinationIsMonaco = isMonaco(destination);
 
@@ -215,9 +236,9 @@ export function routePrice(from: string, to: string, vehicleSlug: Vehicle["slug"
   if (!originIsMonaco && !destinationIsMonaco) return undefined;
 
   const target = originIsMonaco ? destination : origin;
-  if (target.includes("cannes mandelieu")) return undefined;
+  if (hasPlace(target, "cannes mandelieu")) return undefined;
   const route = routes.slice(1).find((candidate) =>
-    candidate.matchTerms.some((term) => target.includes(normalize(term))),
+    candidate.matchTerms.some((term) => hasPlace(target, term)),
   );
   return route?.prices[vehicleSlug];
 }

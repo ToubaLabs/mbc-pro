@@ -42,6 +42,12 @@ Le workflow `.github/workflows/cloudflare-pr-preview.yml` crée une preview Clou
 
 La commande `npm run build` reste disponible pour produire l'export statique destiné aux autres hébergeurs.
 
+### Non-indexation des environnements hors production
+
+Sur Cloudflare, `src/proxy.ts` ajoute `X-Robots-Tag: noindex, nofollow` à toutes les réponses des domaines autres que `monacoblackcar.mc` et `www.monacoblackcar.mc` (copie, preprod, previews, `*.workers.dev`). La production n'envoie aucun en-tête. `cloudflare.config.ts` (`runWorkerFirst`) fait passer les pages par le Worker pour cela.
+
+L'export statique `/out` n'exécute pas ce proxy : pour toute copie hors production hébergée ailleurs, configurer la même règle côté hébergeur, uniquement pour les domaines hors production. Exemple Nginx : `add_header X-Robots-Tag "noindex, nofollow" always;` dans le `server` de la copie. Si le domaine de production change, mettre à jour `PROD_HOSTS` dans `src/proxy.ts`.
+
 ## 3. Structure
 
 ```

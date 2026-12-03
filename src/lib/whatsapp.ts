@@ -1,4 +1,5 @@
 import { site } from "@/data/site";
+import { EXTRA_VEHICLE_SLUG, vehicles } from "@/data/vehicles";
 
 /**
  * Construit un lien WhatsApp avec un message pré-rempli.
@@ -21,8 +22,10 @@ export type Booking = {
   qty?: number;
   price?: number;
   flight?: string;
-  /** Un van supplémentaire a été demandé pour les bagages. */
+  /** Un véhicule supplémentaire (van) a été ajouté car les bagages dépassent la capacité du véhicule choisi. */
   extraVehicle?: boolean;
+  /** Prix du véhicule supplémentaire sur le même trajet. */
+  extraPrice?: number;
   /** Espace Pro (v1.3) : référence de la réservation en cours de modification */
   modif?: string;
   /** Espace Pro : mise à disposition (tarif horaire) au lieu d'un transfert simple */
@@ -34,6 +37,13 @@ export type Booking = {
   /** Espace Pro : véhicule libre saisi par l'établissement (prix sur demande) */
   other?: string;
 };
+
+/** Total du trajet : prix du véhicule choisi, plus celui du van supplémentaire le cas échéant. Indéfini si un prix manque. */
+export function totalPrice(price?: number, extraPrice?: number, extra?: boolean) {
+  if (price === undefined) return undefined;
+  if (!extra) return price;
+  return extraPrice === undefined ? undefined : price + extraPrice;
+}
 
 export function formatDate(iso: string) {
   if (!iso) return "";
@@ -48,10 +58,14 @@ export function bookingMessage(b: Booking) {
     `Date : ${formatDate(b.date)}, ${b.time}`,
     `Passagers : ${b.passengers}, bagages : ${b.bags}`,
   ];
-  if (b.vehicle) lines.push(`Véhicule : ${b.qty && b.qty > 1 ? `${b.qty} × ` : ""}${b.vehicle}`);
-  if (b.extraVehicle) lines.push("Van supplémentaire : Mercedes Classe V, pour les bagages.");
-  if (b.price) lines.push(`Prix total : ${b.price} € TTC`);
-  if (b.flight) lines.push(`Vol : ${b.flight}`);
+  if (b.vehicle) lines.push(`Véhicule : ${b.qty && b.qty > 1 ? `${b.qty} × ` : ""}${b.vehicle} (${b.price ? `${b.price} €` : "tarif sur demande"})`);
+  if (b.extraVehicle) {
+    const van = vehicles.find((v) => v.slug === EXTRA_VEHICLE_SLUG);
+    lines.push(`Véhicule supplémentaire pour les bagages : ${van?.name ?? "Mercedes Classe V"} (${b.extraPrice ? `${b.extraPrice} €` : "tarif sur demande"})`);
+    const total = totalPrice(b.price, b.extraPrice, true);
+    if (total !== undefined) lines.push(`Total : ${total} €`);
+  }
+  if (b.flight?.trim()) lines.push(`Vol : ${b.flight.trim()}`);
   return lines.join("\n");
 }
 
