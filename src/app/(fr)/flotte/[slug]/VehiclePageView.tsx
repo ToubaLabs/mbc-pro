@@ -3,6 +3,10 @@
 import Link from "@/i18n/LocalizedLink";
 import type { Vehicle } from "@/data/vehicles";
 import { Gallery, VehicleTile } from "@/components/Vehicle";
+import JsonLd from "@/components/JsonLd";
+import { site } from "@/data/site";
+import { localeHref } from "@/i18n/locales";
+import { absoluteUrl } from "@/lib/seo";
 import { bookingQuery } from "@/lib/query";
 import { useI18n } from "@/i18n/context";
 import { localizeVehicle } from "@/data/vehicles-i18n";
@@ -10,8 +14,24 @@ import { localizeVehicle } from "@/data/vehicles-i18n";
 export default function VehiclePageView({ v, tariffs, similar }: { v: Vehicle; tariffs: { label: string; price: number }[]; similar: Vehicle[] }) {
   const { locale, t } = useI18n();
   const localized = localizeVehicle(v, locale);
+  const url = absoluteUrl(localeHref(locale, `/flotte/${v.slug}/`));
   return (
     <>
+      <JsonLd
+        data={{
+          "@context": "https://schema.org",
+          "@type": "Service",
+          "@id": `${url}#service`,
+          name: `${v.name} — ${localized.label}`,
+          serviceType: localized.label,
+          url,
+          inLanguage: locale,
+          image: absoluteUrl(`/images/vehicules/${v.photoPrefix ?? v.slug}-1.jpg`),
+          provider: { "@id": `${site.url}/#business` },
+          areaServed: ["Monaco", "Côte d'Azur"],
+          offers: tariffs.map((tf) => ({ "@type": "Offer", name: tf.label, price: tf.price, priceCurrency: "EUR", url })),
+        }}
+      />
       <div className="container" style={{ paddingTop: 32 }}>
         <span className="caption muted">{t.nav.home}  /  <Link href="/flotte/">{t.vehiclePage.breadcrumbFleet}</Link>  /  {v.name}</span>
       </div>

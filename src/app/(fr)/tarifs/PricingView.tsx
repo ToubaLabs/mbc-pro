@@ -1,7 +1,9 @@
 "use client";
 
 import { FaqItem, PageHead } from "@/components/ui";
+import Link from "@/i18n/LocalizedLink";
 import { routes } from "@/data/routes";
+import { transfers } from "@/data/transfers";
 import { vehicles } from "@/data/vehicles";
 import { useI18n } from "@/i18n/context";
 
@@ -27,7 +29,7 @@ export default function Page() {
               <tbody>
                 {routes.map((r, i) => (
                   <tr key={r.id}>
-                    <td>{t.pricing.routeLabels[0]} {i === 0 ? "→" : "↔"} {t.pricing.routeLabels[i]}</td>
+                    <td>{t.pricing.routeLabels[0]} {i === 0 ? "→" : "↔"} {i === 0 ? t.pricing.routeLabels[i] : <Link href={`/transferts/${transfers.find((tr) => tr.routeId === r.id)!.slug}/`} className="link">{t.pricing.routeLabels[i]}</Link>}</td>
                     {cols.map((v) => <td key={v.slug}>{r.prices[v.slug] === undefined ? t.pricing.onRequest : `${r.prices[v.slug]} €`}</td>)}
                   </tr>
                 ))}

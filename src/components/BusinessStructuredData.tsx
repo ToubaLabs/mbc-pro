@@ -1,5 +1,6 @@
 import { site } from "@/data/site";
 import { absoluteUrl } from "@/lib/seo";
+import JsonLd from "./JsonLd";
 
 export default function BusinessStructuredData() {
   const businessId = `${site.url}/#business`;
@@ -35,5 +36,5 @@ export default function BusinessStructuredData() {
       })),
     ],
   };
-  return <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(data).replace(/</g, "\\u003c") }} />;
+  return <JsonLd data={data} />;
 }

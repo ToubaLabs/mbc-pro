@@ -7,7 +7,7 @@ import type { Vehicle } from "@/data/vehicles";
 
 export const translatedPaths = [
   "/", "/services/", "/services/transferts-aeroport/", "/services/mise-a-disposition/",
-  "/flotte/", "/tarifs/", "/evenements/", "/faq/", "/a-propos/", "/contact/",
+  "/flotte/", "/tarifs/", "/evenements/", "/faq/", "/a-propos/", "/contact/", "/transferts/",
 ] as const;
 
 export function absoluteUrl(path: string) {
