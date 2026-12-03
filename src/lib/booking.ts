@@ -18,6 +18,7 @@ export function useBooking(): [Booking, (b: Partial<Booking>, path: string) => v
     passengers: Number(params.get("pax") ?? 2),
     bags: Number(params.get("bags") ?? 2),
     vehicle: params.get("vehicle") ?? undefined,
+    qty: params.get("qty") ? Number(params.get("qty")) : undefined,
     price: params.get("price") ? Number(params.get("price")) : undefined,
     extraVehicle: params.get("extraVehicle") === "true" || undefined,
     modif: params.get("modif") ?? undefined,
@@ -32,6 +33,7 @@ export function useBooking(): [Booking, (b: Partial<Booking>, path: string) => v
     q.set("pax", String(next.passengers));
     q.set("bags", String(next.bags));
     if (next.vehicle) q.set("vehicle", next.vehicle);
+    if (next.qty) q.set("qty", String(next.qty));
     if (next.price) q.set("price", String(next.price));
     if (next.extraVehicle) q.set("extraVehicle", "true");
     if (next.modif) q.set("modif", next.modif);

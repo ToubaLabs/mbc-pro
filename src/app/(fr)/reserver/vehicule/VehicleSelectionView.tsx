@@ -4,7 +4,7 @@ import Link from "@/i18n/LocalizedLink";
 import { Suspense, useEffect, useState } from "react";
 import { useBooking } from "@/lib/booking";
 import { vehicles } from "@/data/vehicles";
-import { routePrice } from "@/data/routes";
+import { bookingPrice, routePrice } from "@/data/routes";
 import { Counter, Modal, Progress } from "@/components/ui";
 import { VehicleOption } from "@/components/Vehicle";
 import TripSummary from "@/components/TripSummary";
@@ -19,12 +19,12 @@ function Step2() {
   const initial = vehicles.find((v) => v.name === b.vehicle)?.slug ?? "mercedes-classe-s";
   const [sel, setSel] = useState(initial);
   const selected = vehicles.find((v) => v.slug === sel)!;
-  const price = routePrice(b.from, b.to, sel);
 
   // Après le choix du véhicule, si les bagages dépassent sa capacité,
   // on propose un véhicule plus adapté ou un véhicule supplémentaire.
   const [bagsModal, setBagsModal] = useState(false);
   const [extraVehicle, setExtraVehicle] = useState(Boolean(b.extraVehicle));
+  const price = bookingPrice(b.from, b.to, sel, extraVehicle);
   useEffect(() => {
     if (b.from && b.to && bags > selected.bags && !extraVehicle) setBagsModal(true);
   }, [b.from, b.to, bags, selected.bags, extraVehicle]);
@@ -59,7 +59,7 @@ function Step2() {
       setBagsModal(true);
       return;
     }
-    go({ passengers: pax, bags, vehicle: selected.name, price, extraVehicle }, "/reserver/whatsapp/");
+    go({ passengers: pax, bags, vehicle: selected.name, price, extraVehicle, qty: extraVehicle ? undefined : b.qty }, "/reserver/whatsapp/");
   };
 
   return (
@@ -88,7 +88,7 @@ function Step2() {
             <div><dt>{t.step2.departure}</dt><dd>{b.from}</dd></div>
             <div><dt>{t.step2.arrival}</dt><dd>{b.to}</dd></div>
             <div><dt>{t.step2.date}</dt><dd>{formatDateLocale(b.date, locale)} {t.dateTimePicker.at} {b.time}</dd></div>
-            <div><dt>{t.step2.vehicle}</dt><dd>{selected.name}</dd></div>
+            <div><dt>{t.step2.vehicle}</dt><dd>{selected.name}{extraVehicle ? " + Mercedes Classe V" : ""}</dd></div>
           </dl>
           <hr className="divider" />
           <div className="row-line" style={{ border: 0, padding: 0, alignItems: "center" }}>
@@ -96,7 +96,7 @@ function Step2() {
             <span className="price">{price === undefined ? t.step2.priceOnRequest : <>{price}&nbsp;€</>}</span>
           </div>
           {price === undefined && <p className="caption muted" style={{ margin: 0 }}><Link href="/contact/" className="link">{t.step2.requestQuote}</Link></p>}
-          {extraVehicle && <p className="caption gold" style={{ margin: 0 }}>{t.step2.extraVehicleNotice}</p>}
+          {extraVehicle && <p className="caption gold" style={{ margin: 0 }}>{t.step2.extraVehicleNotice} <button type="button" className="link" onClick={() => setExtraVehicle(false)}>{t.step2.removeExtraVehicle}</button></p>}
           <button className="btn btn--primary btn--block" onClick={next} disabled={!passengersOk}>{t.step2.continueBtn}</button>
           <p className="caption muted" style={{ textAlign: "center", margin: 0 }}>{t.step2.cancelNotice}</p>
         </aside>
@@ -104,9 +104,10 @@ function Step2() {
 
       <div className="sticky-bar">
         <div className="sticky-bar__row">
-          <span><span className="label">{selected.name}</span><br /><span className="caption muted">{t.step2.totalTtc}</span></span>
+          <span><span className="label">{selected.name}{extraVehicle ? " + Mercedes Classe V" : ""}</span><br /><span className="caption muted">{t.step2.totalTtc}</span></span>
           <span className="price">{price === undefined ? t.step2.priceOnRequest : <>{price}&nbsp;€</>}</span>
         </div>
+        {extraVehicle && <button type="button" className="link" onClick={() => setExtraVehicle(false)}>{t.step2.removeExtraVehicle}</button>}
         <button className="btn btn--primary btn--block" onClick={next} disabled={!passengersOk}>{t.step2.continueBtn}</button>
       </div>
 

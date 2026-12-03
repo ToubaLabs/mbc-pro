@@ -199,6 +199,7 @@ export type Dictionary = {
     chooseBiggerPrefix: string;
     noBiggerVehicle: string;
     addExtraVehicle: string;
+    removeExtraVehicle: string;
   };
   vehicleOption: { tooSmall: string; passengersWord: string; bagsWord: string };
   vehicleTile: { reserve: string; passengers: string; bags: string; onboard: string };

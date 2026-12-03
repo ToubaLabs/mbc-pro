@@ -9,7 +9,7 @@ import { site } from "@/data/site";
 
 /** Lien vers le formulaire du site, prérempli. `modif` = modifier cette réservation au lieu d'en créer une. */
 export const formLink = (r: Reservation, mode: "modif" | "again" | "return") => {
-  const base = { passengers: r.passengers, bags: r.bags, vehicle: r.vehicle, extraVehicle: r.qty && r.qty > 1 ? true : undefined };
+  const base = { passengers: r.passengers, bags: r.bags, vehicle: r.vehicle, qty: r.qty, extraVehicle: r.extraVan };
   if (mode === "modif") return `/reserver/?${bookingQuery({ ...base, from: r.from, to: r.to, date: r.date, time: r.time, modif: r.ref })}`;
   if (mode === "return") return `/reserver/?${bookingQuery({ ...base, from: r.to, to: r.from })}`;
   return `/reserver/?${bookingQuery({ ...base, from: r.from, to: r.to })}`;
@@ -29,7 +29,7 @@ export function ReservationRow({ r, past, onOpen }: { r: Reservation; past: bool
           <span>{r.from} → {r.to}</span>
           <span className="caption muted">{r.ref} · réservé par {r.bookedBy}{r.driver ? ` · chauffeur ${r.driver.name}` : ""}</span>
         </span>
-        <span className="pro-row__vehicle body-s">{r.qty && r.qty > 1 ? `${r.qty} × ` : ""}{r.vehicle}</span>
+        <span className="pro-row__vehicle body-s">{r.qty && r.qty > 1 ? `${r.qty} × ` : ""}{r.vehicle}{r.extraVan ? " + Mercedes Classe V" : ""}</span>
         <span className="pro-row__price">{r.price} €</span>
         <Status r={r} />
       </button>
@@ -49,7 +49,7 @@ export function ReservationDetail({ r, onClose }: { r: Reservation; onClose: () 
         <div><dt>Trajet</dt><dd>{r.from} → {r.to}</dd></div>
         <div><dt>Date</dt><dd>{formatDate(r.date)}, {r.time}</dd></div>
         <div><dt>Passagers</dt><dd>{r.passengers}, bagages : {r.bags}</dd></div>
-        <div><dt>Véhicule</dt><dd>{r.qty && r.qty > 1 ? `${r.qty} × ` : ""}{r.vehicle}</dd></div>
+        <div><dt>Véhicule</dt><dd>{r.qty && r.qty > 1 ? `${r.qty} × ` : ""}{r.vehicle}{r.extraVan ? " + Mercedes Classe V" : ""}</dd></div>
         <div><dt>Prix</dt><dd>{r.price} € TTC, sur facture</dd></div>
         <div><dt>Réservé par</dt><dd>{r.bookedBy}</dd></div>
         <div><dt>Chauffeur</dt><dd>{r.driver ? `${r.driver.name}${r.plate ? ` · ${r.plate}` : ""}` : "Communiqué la veille par e-mail et WhatsApp"}</dd></div>

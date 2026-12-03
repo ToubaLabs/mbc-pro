@@ -18,9 +18,10 @@ export type Booking = {
   passengers: number;
   bags: number;
   vehicle?: string;
+  qty?: number;
   price?: number;
   flight?: string;
-  /** Un véhicule supplémentaire a été demandé car les bagages dépassent la capacité du véhicule choisi. */
+  /** Un van supplémentaire a été demandé pour les bagages. */
   extraVehicle?: boolean;
   /** Espace Pro (v1.3) : référence de la réservation en cours de modification */
   modif?: string;
@@ -39,8 +40,9 @@ export function bookingMessage(b: Booking) {
     `Date : ${formatDate(b.date)}, ${b.time}`,
     `Passagers : ${b.passengers}, bagages : ${b.bags}`,
   ];
-  if (b.vehicle) lines.push(`Véhicule : ${b.vehicle}${b.price ? ` (${b.price} €)` : ""}`);
-  if (b.extraVehicle) lines.push("Un véhicule supplémentaire est demandé pour les bagages excédentaires.");
+  if (b.vehicle) lines.push(`Véhicule : ${b.qty && b.qty > 1 ? `${b.qty} × ` : ""}${b.vehicle}`);
+  if (b.extraVehicle) lines.push("Van supplémentaire : Mercedes Classe V, pour les bagages.");
+  if (b.price) lines.push(`Prix total : ${b.price} € TTC`);
   if (b.flight) lines.push(`Vol : ${b.flight}`);
   return lines.join("\n");
 }

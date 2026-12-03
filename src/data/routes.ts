@@ -1,5 +1,7 @@
 import type { Vehicle } from "./vehicles";
 
+export const EXTRA_VAN_SLUG = "mercedes-classe-v";
+
 // Fixed transfer prices provided in the client's tariff grid.
 export type Route = {
   id: string;
@@ -218,6 +220,13 @@ export function routePrice(from: string, to: string, vehicleSlug: Vehicle["slug"
     candidate.matchTerms.some((term) => target.includes(normalize(term))),
   );
   return route?.prices[vehicleSlug];
+}
+
+export function bookingPrice(from: string, to: string, vehicleSlug: Vehicle["slug"], extraVan: boolean): number | undefined {
+  const price = routePrice(from, to, vehicleSlug);
+  if (price === undefined || !extraVan) return price;
+  const vanPrice = routePrice(from, to, EXTRA_VAN_SLUG);
+  return vanPrice === undefined ? undefined : price + vanPrice;
 }
 
 export const popularRoutes = [

@@ -15,7 +15,9 @@ npx wrangler secret put ADMIN_PASSWORD          # mot de passe de /admin (solide
 npm run deploy                                  # publie, affiche l'adresse https://mbc-pro-api.<compte>.workers.dev
 ```
 
-Après cette première configuration, le workflow `.github/workflows/deploy-api-main.yml` teste l'API, applique les migrations D1 et déploie `mbc-pro-api` sur chaque push à `main` touchant l'API ou sa grille de prix. Il transmet à l'API la variable GitHub Actions `SITE_URL_PREPROD` (à définir à `https://v2-preprod.monacoblackcar.mc`). Il peut aussi être lancé manuellement depuis l'onglet **Actions**. Il utilise les secrets Actions `CLOUDFLARE_API_TOKEN_API` (token dédié à l'API, avec accès D1 et Workers Scripts) et `CLOUDFLARE_ACCOUNT_ID`.
+Le workflow `.github/workflows/deploy-api-main.yml` est actuellement désactivé (`if: false`). Une fois réactivé et configuré, il teste l'API, applique les migrations D1 et déploie `mbc-pro-api` sur chaque push à `main` touchant l'API ou sa grille de prix. Il transmet à l'API la variable GitHub Actions `SITE_URL_PREPROD` (à définir à `https://v2-preprod.monacoblackcar.mc`). Il peut aussi être lancé manuellement depuis l'onglet **Actions**. Il utilise les secrets Actions `CLOUDFLARE_API_TOKEN_API` (token dédié à l'API, avec accès D1 et Workers Scripts) et `CLOUDFLARE_ACCOUNT_ID`.
+
+Pour activer le van supplémentaire sur l'espace Pro, appliquer la migration `0002_extra_van.sql` sur la bonne base D1, puis déployer l'API avant le site. Les anciennes réservations et leurs prix restent inchangés. Tant que l'API ne prend pas en charge le van, le site refuse explicitement la réservation avec van.
 
 Ensuite :
 1. Dans `wrangler.jsonc` > `vars`, vérifier `SITE_URL` et `ALLOWED_ORIGINS` (les sites autorisés à appeler l'API), puis redéployer si besoin.
@@ -51,11 +53,12 @@ Le site (`src/lib/pro/api.ts`) appelle uniquement ces routes. La session est un 
 | Méthode | Route | Entrée | Réponse |
 |---|---|---|---|
 | GET | `/pro/me` | — | utilisateur (`ProUser`), ou `401` |
+| GET | `/pro/features` | — | fonctionnalités de l'API : `{ extraVan: true }` |
 | POST | `/pro/login` | `{ email, password }` | `{ status: "ok", user }` + cookie. Mauvais identifiants : `403` (jamais `401`, le site le lirait comme « non connecté ») ; 5 échecs par quart d'heure : `429` |
 | POST | `/pro/password/forgot` | `{ email }` | `204` toujours, même si l'adresse est inconnue |
 | POST | `/pro/logout` | — | `204` |
 | GET | `/pro/reservations?scope=upcoming\|past` | — | liste (à venir : date croissante ; passées : décroissante) |
-| POST | `/pro/reservations` | `{ from, to, date, time, passengers, bags, vehicle, qty? }` | réservation `en_attente` (`201`) |
+| POST | `/pro/reservations` | `{ from, to, date, time, passengers, bags, vehicle, qty?, extraVan? }` | réservation `en_attente` (`201`) ; `extraVan: true` ajoute un Mercedes Classe V à son tarif pour le trajet |
 | PATCH | `/pro/reservations/:ref` | idem | réservation repassée en `en_attente` ; refusé (`409`) si `terminee` ou `annulee` |
 | GET | `/health` | — | `{ "ok": true }` |
 

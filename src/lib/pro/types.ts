@@ -28,6 +28,7 @@ export type Reservation = {
   bags: number;
   vehicle: string;
   qty?: number;
+  extraVan?: boolean;
   price: number; // en euros, TTC
   status: ReservationStatus;
   bookedBy: string; // prénom + initiale de la personne qui a réservé
@@ -39,7 +40,7 @@ export type Reservation = {
 };
 
 /** Données envoyées par l'étape 3 « Confirmation » du formulaire du site. */
-export type NewReservation = Pick<Reservation, "from" | "to" | "date" | "time" | "passengers" | "bags" | "vehicle" | "qty" | "price">;
+export type NewReservation = Pick<Reservation, "from" | "to" | "date" | "time" | "passengers" | "bags" | "vehicle" | "qty" | "extraVan" | "price">;
 
 export type LoginResult =
   | { status: "ok"; user: ProUser }

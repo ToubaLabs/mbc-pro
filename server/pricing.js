@@ -1,5 +1,5 @@
 // Les prix viennent de la même grille que le site (src/data) : une seule source de vérité.
-import { routePrice } from "../src/data/routes.ts";
+import { bookingPrice } from "../src/data/routes.ts";
 import { vehicles } from "../src/data/vehicles.ts";
 
 export function findVehicle(name) {
@@ -7,8 +7,8 @@ export function findVehicle(name) {
   return vehicles.find((v) => v.slug === key || v.name.toLowerCase() === key);
 }
 
-/** Prix unitaire TTC en euros, ou `undefined` si le trajet est sur devis. */
-export function priceFor(from, to, vehicleName) {
+/** Prix TTC en euros, ou `undefined` si le trajet est sur devis. */
+export function priceFor(from, to, vehicleName, extraVan = false) {
   const vehicle = findVehicle(vehicleName);
-  return vehicle ? routePrice(from, to, vehicle.slug) : undefined;
+  return vehicle ? bookingPrice(from, to, vehicle.slug, extraVan) : undefined;
 }

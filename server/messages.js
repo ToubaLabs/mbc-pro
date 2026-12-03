@@ -16,7 +16,7 @@ const tripLines = (r) => [
   `Trajet : ${r.from_addr} → ${r.to_addr}`,
   `Date : ${longDate(r.date)}, ${r.time}`,
   `Passagers : ${r.passengers}, bagages : ${r.bags}`,
-  `Véhicule : ${r.qty > 1 ? `${r.qty} × ` : ""}${r.vehicle} (${r.price} € TTC)`,
+  `Véhicule : ${r.qty > 1 ? `${r.qty} × ` : ""}${r.vehicle}${r.extra_van ? " + Mercedes Classe V" : ""} (${r.price} € TTC au total)`,
 ];
 
 export function teamMessage(kind, r) {

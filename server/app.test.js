@@ -4,6 +4,7 @@ import { configFrom, createHandler } from "./app.js";
 import { hashPassword } from "./auth.js";
 import { memoryDb } from "./memory-db.js";
 import { priceFor } from "./pricing.js";
+import { bookingPrice } from "../src/data/routes.ts";
 import { whatsappUrl } from "./messages.js";
 
 const BASE = "https://api.test";
@@ -56,6 +57,12 @@ describe("prix", () => {
   it("lit la grille du site et ignore les trajets sur devis", () => {
     assert.equal(priceFor("Aéroport Nice", "Monaco", "Mercedes Classe S"), 220);
     assert.equal(priceFor("Paris", "Lyon", "Mercedes Classe S"), undefined);
+  });
+  it("ajoute le tarif du van pour le trajet, ou reste sur devis si nécessaire", () => {
+    assert.equal(bookingPrice("Monaco", "Èze", "mercedes-classe-s", true), 500);
+    assert.equal(bookingPrice("Monaco", "Nice", "mercedes-classe-s-berline", true), 440);
+    assert.equal(bookingPrice("Monaco", "Nice", "mercedes-classe-v", true), 440);
+    assert.equal(bookingPrice("Paris", "Lyon", "mercedes-classe-s-berline", true), undefined);
   });
 });
 
@@ -175,6 +182,22 @@ describe("réservations", () => {
       await form(`/admin/reservations/${ref}/cancel`);
       assert.equal((await call(`/pro/reservations/${ref}`, { method: "PATCH", cookie: cookieA, body: trip })).status, 409);
     });
+  });
+  it("enregistre et modifie un van distinct avec son tarif calculé côté serveur", async () => {
+    const features = await call("/pro/features", { cookie: cookieA });
+    assert.equal(features.data.extraVan, true);
+    const r = await call("/pro/reservations", { method: "POST", cookie: cookieA, body: { ...trip, bags: 4, extraVan: true, price: 1 } });
+    assert.equal(r.status, 201);
+    assert.equal(r.data.extraVan, true);
+    assert.equal(r.data.qty, undefined);
+    assert.equal(r.data.price, 440);
+    assert.match(sent.at(-1).message, /Mercedes Classe S \+ Mercedes Classe V \(440 € TTC au total\)/);
+    assert.match((await call("/admin", { origin: null, headers: basic })).data, /Mercedes Classe S \+ Mercedes Classe V · 440 €/);
+    const updated = await call(`/pro/reservations/${r.data.ref}`, { method: "PATCH", cookie: cookieA, body: { ...trip, extraVan: false } });
+    assert.equal(updated.data.price, 220);
+    assert.equal(updated.data.extraVan, false);
+    const invalid = await call("/pro/reservations", { method: "POST", cookie: cookieA, body: { ...trip, extraVan: true, qty: 2 } });
+    assert.equal(invalid.status, 400);
   });
 });
 

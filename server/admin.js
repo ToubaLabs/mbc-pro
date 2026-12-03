@@ -22,7 +22,7 @@ const page = (title, body) =>
 
 const trip = (r) =>
   `<strong>${esc(refOf(r.id))}</strong> · ${esc(r.company_name)}<br>${esc(r.from_addr)} → ${esc(r.to_addr)}<br>
-   ${esc(r.date)} à ${esc(r.time)} · ${r.passengers} passager(s), ${r.bags} bagage(s) · ${r.qty > 1 ? `${r.qty} × ` : ""}${esc(r.vehicle)} · ${r.price} €<br>
+   ${esc(r.date)} à ${esc(r.time)} · ${r.passengers} passager(s), ${r.bags} bagage(s) · ${r.qty > 1 ? `${r.qty} × ` : ""}${esc(r.vehicle)}${r.extra_van ? " + Mercedes Classe V" : ""} · ${r.price} €<br>
    <span class="muted">Réservé par ${esc(r.first_name)} ${esc(r.last_name)} · ${esc(r.email)} · ${esc(r.phone)}</span>`;
 
 const post = (action, label, fields = "", cls = "") => `<form method="post" action="${action}">${fields}<button class="${cls}">${label}</button></form>`;
