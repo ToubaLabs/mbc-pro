@@ -30,6 +30,7 @@ function Step1() {
             passengers: Number(p.get("pax") ?? 2),
             bags: Number(p.get("bags") ?? 2),
             vehicle: p.get("vehicle") ?? undefined,
+            qty: p.get("qty") ? Number(p.get("qty")) : undefined,
             // Espace Pro (v1.3) : réservation en cours de modification (depuis « Mes réservations »)
             modif: p.get("modif") ?? undefined,
             extraVehicle: p.get("extraVehicle") === "true" || undefined,

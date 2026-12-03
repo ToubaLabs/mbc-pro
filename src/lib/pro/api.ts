@@ -23,6 +23,17 @@ async function call<T>(path: string, init?: RequestInit): Promise<T> {
 
 const post = (body: unknown): RequestInit => ({ method: "POST", body: JSON.stringify(body) });
 
+async function requireExtraVanSupport(r: NewReservation): Promise<void> {
+  if (!r.extraVan || isDemo()) return;
+  let features: { extraVan?: boolean };
+  try {
+    features = await call("/pro/features");
+  } catch (e) {
+    throw new ApiError(`Impossible de vérifier le tarif du van auprès de l'API : ${e instanceof Error ? e.message : "erreur inconnue"}`);
+  }
+  if (features.extraVan !== true) throw new ApiError("Le van supplémentaire n'est pas encore disponible. Contactez-nous pour réserver.");
+}
+
 export const proApi = {
   /** Utilisateur connecté, ou null. */
   me: (): Promise<ProUser | null> =>
@@ -36,8 +47,12 @@ export const proApi = {
   logout: (): Promise<void> => (isDemo() ? demo.logout() : call("/pro/logout", { method: "POST" })),
   reservations: (scope: "upcoming" | "past"): Promise<Reservation[]> =>
     isDemo() ? demo.reservations(scope) : call(`/pro/reservations?scope=${scope}`),
-  create: (r: NewReservation): Promise<Reservation> =>
-    isDemo() ? demo.create(r) : call("/pro/reservations", post(r)),
-  update: (ref: string, r: NewReservation): Promise<Reservation> =>
-    isDemo() ? demo.update(ref, r) : call(`/pro/reservations/${encodeURIComponent(ref)}`, { method: "PATCH", body: JSON.stringify(r) }),
+  create: async (r: NewReservation): Promise<Reservation> => {
+    await requireExtraVanSupport(r);
+    return isDemo() ? demo.create(r) : call("/pro/reservations", post(r));
+  },
+  update: async (ref: string, r: NewReservation): Promise<Reservation> => {
+    await requireExtraVanSupport(r);
+    return isDemo() ? demo.update(ref, r) : call(`/pro/reservations/${encodeURIComponent(ref)}`, { method: "PATCH", body: JSON.stringify(r) });
+  },
 };

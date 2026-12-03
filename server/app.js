@@ -88,6 +88,10 @@ export function createHandler({ db, notifier, config }) {
     const notify = (message, replyTo) => ctx.waitUntil(notifier.team(message, replyTo));
 
     if (request.method === "GET" && path === "/pro/me") return json(200, publicUser(requireUser()));
+    if (request.method === "GET" && path === "/pro/features") {
+      requireUser();
+      return json(200, { extraVan: true });
+    }
 
     if (request.method === "POST" && path === "/pro/login") {
       const { email, password } = await readJson(request);

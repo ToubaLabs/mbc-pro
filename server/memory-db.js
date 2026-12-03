@@ -6,6 +6,7 @@ export function memoryDb() {
   const sqlite = new DatabaseSync(":memory:");
   sqlite.exec("PRAGMA foreign_keys = ON");
   sqlite.exec(readFileSync(new URL("./migrations/0001_init.sql", import.meta.url), "utf8"));
+  sqlite.exec(readFileSync(new URL("./migrations/0002_extra_van.sql", import.meta.url), "utf8"));
   return {
     get: async (sql, ...params) => sqlite.prepare(sql).get(...params) ?? null,
     all: async (sql, ...params) => sqlite.prepare(sql).all(...params),

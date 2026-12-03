@@ -44,7 +44,7 @@ export default function ProConfirm({ b }: { b: Booking }) {
 
   const confirm = async () => {
     setBusy(true); setError("");
-    const data = { from: b.from, to: b.to, date: b.date, time: b.time, passengers: b.passengers, bags: b.bags, vehicle: b.vehicle!, qty: b.extraVehicle ? 2 : undefined, price: b.price! };
+    const data = { from: b.from, to: b.to, date: b.date, time: b.time, passengers: b.passengers, bags: b.bags, vehicle: b.vehicle!, qty: b.qty, extraVan: b.extraVehicle || undefined, price: b.price! };
     try {
       const r = b.modif ? await proApi.update(b.modif, data) : await proApi.create(data);
       router.push(`/mes-reservations/?ok=${encodeURIComponent(r.ref)}`);
@@ -71,7 +71,7 @@ export default function ProConfirm({ b }: { b: Booking }) {
             <div><dt>Trajet</dt><dd>{b.from} → {b.to}</dd></div>
             <div><dt>Date</dt><dd>{formatDate(b.date)}, {b.time}</dd></div>
             <div><dt>Passagers</dt><dd>{b.passengers}, bagages : {b.bags}</dd></div>
-            <div><dt>Véhicule</dt><dd>{b.extraVehicle ? "2 × " : ""}{b.vehicle} ({b.price} €)</dd></div>
+            <div><dt>Véhicule</dt><dd>{b.qty && b.qty > 1 ? `${b.qty} × ` : ""}{b.vehicle}{b.extraVehicle ? " + Mercedes Classe V" : ""} ({b.price} € TTC au total)</dd></div>
             <div><dt>Paiement</dt><dd>Sur facture, relevé mensuel</dd></div>
             <div><dt>Réservé par</dt><dd>{user.firstName} {user.lastName}</dd></div>
           </dl>
