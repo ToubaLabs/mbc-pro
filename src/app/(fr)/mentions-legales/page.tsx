@@ -9,12 +9,12 @@ export const metadata = pageMetadata("fr", "/mentions-legales/", {
 export default function Page() {
   return <LegalPage current="/mentions-legales/" title="Mentions légales" updated="décembre 2026" sections={[
     ["Éditeur du site", [
-      `Le site ${site.url} est édité par ${site.businessName}, [forme juridique] au capital de [montant] €, dont le siège est situé ${site.address}.`,
-      "Numéro d'immatriculation au Répertoire du Commerce et de l'Industrie de Monaco (RCI) : [numéro RCI]. Numéro de TVA : [numéro de TVA].",
-      "Directeur de la publication : [nom et prénom].",
+      `Le site ${site.url} est édité par ${site.businessName}, ${site.legal.form} au capital de ${site.legal.capital}, dont le siège est situé ${site.address}.`,
+      `Numéro d'immatriculation au Répertoire du Commerce et de l'Industrie de Monaco (RCI) : ${site.legal.rci}. Numéro de TVA : ${site.legal.vat}.`,
+      `Directeur de la publication : ${site.legal.publicationDirector}.`,
     ]],
-    ["Activité réglementée", "Monaco Black Car exerce une activité de transport public de personnes avec chauffeur, dans le cadre des autorisations délivrées par les autorités compétentes de la Principauté de Monaco : [référence de l'autorisation d'exploitation]."],
-    ["Hébergeur", "Le site est hébergé par [nom de l'hébergeur], [adresse], téléphone : [numéro]."],
+    ["Activité réglementée", "Monaco Black Car exerce une activité de transport public de personnes avec chauffeur, dans le cadre des autorisations délivrées par les autorités compétentes de la Principauté de Monaco."],
+    ["Hébergeur", `Le site web est hébergé sur ${site.legal.websiteHost}.`],
     ["Contact", `${site.name}, ${site.address}. Téléphone et WhatsApp : ${site.phoneDisplay}. E-mail : ${site.email}.`],
     ["Propriété intellectuelle", [
       "Les textes, photographies, logo et éléments graphiques du site sont la propriété de Monaco Black Car ou de leurs titulaires respectifs, et sont protégés par la législation applicable en matière de propriété intellectuelle.",
