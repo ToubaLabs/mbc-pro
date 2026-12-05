@@ -65,3 +65,27 @@ export function whatsappUrl(phone, text) {
 
 export const mailtoUrl = (email, subject, text) =>
   `mailto:${email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(text)}`;
+
+const escapeHtml = (v) => String(v).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+
+/** E-mail envoyé au client avec le lien pour choisir un nouveau mot de passe. */
+export function passwordResetMessage(firstName, link, minutes) {
+  const subject = "Monaco Black Car — nouveau mot de passe";
+  const text = [
+    `Bonjour ${firstName},`,
+    "",
+    "Vous avez demandé à réinitialiser le mot de passe de votre espace Pro Monaco Black Car.",
+    `Choisissez un nouveau mot de passe avec ce lien (valable ${minutes} minutes, utilisable une seule fois) :`,
+    link,
+    "",
+    "Si vous n'êtes pas à l'origine de cette demande, ignorez ce message : votre mot de passe actuel reste valable.",
+    "",
+    `Monaco Black Car, ${TEAM_PHONE_DISPLAY}`,
+  ].join("\n");
+  const html = `<p>Bonjour ${escapeHtml(firstName)},</p>
+<p>Vous avez demandé à réinitialiser le mot de passe de votre espace Pro Monaco Black Car.</p>
+<p><a href="${escapeHtml(link)}">Choisir un nouveau mot de passe</a><br>Ce lien est valable ${minutes} minutes et ne peut servir qu'une seule fois.</p>
+<p>Si vous n'êtes pas à l'origine de cette demande, ignorez ce message : votre mot de passe actuel reste valable.</p>
+<p>Monaco Black Car, ${TEAM_PHONE_DISPLAY}</p>`;
+  return { subject, text, html };
+}

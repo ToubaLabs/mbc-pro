@@ -31,7 +31,7 @@ export default function LoginForm({ onDone }: { onDone?: (u: ProUser) => void })
   };
   const forgot = () => {
     if (!email.includes("@")) { setError("Indiquez d'abord votre e-mail."); return; }
-    run(async () => { await proApi.forgotPassword(email.trim()); setInfo("Votre demande a été transmise à notre équipe, qui vous enverra un nouveau mot de passe."); });
+    run(async () => { await proApi.forgotPassword(email.trim()); setInfo("Si un compte existe pour cette adresse, un e-mail contenant un lien pour choisir un nouveau mot de passe vient d'être envoyé. Pensez à vérifier vos courriers indésirables."); });
   };
 
   return (

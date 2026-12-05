@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { before, describe, it } from "node:test";
 import { configFrom, createHandler } from "./app.js";
-import { hashPassword } from "./auth.js";
+import { createResetToken, hashPassword } from "./auth.js";
 import { memoryDb } from "./memory-db.js";
 import { priceFor } from "./pricing.js";
 import { bookingPrice } from "../src/data/routes.ts";
@@ -10,10 +10,18 @@ import { whatsappUrl } from "./messages.js";
 const BASE = "https://api.test";
 const ORIGIN = "http://localhost:3000";
 const sent = [];
+const mails = [];
+let mailOk = true;
 const db = memoryDb();
 const config = { ...configFrom({ ALLOWED_ORIGINS: ORIGIN, ADMIN_PASSWORD: "secret-admin" }), secureCookies: false };
-const handler = createHandler({ db, notifier: { team: async (m) => void sent.push(m) }, config });
-const ctx = { waitUntil: () => {} };
+const handler = createHandler({
+  db,
+  notifier: { team: async (m) => void sent.push(m), mail: async (m) => (mailOk ? (mails.push(m), true) : false) },
+  config,
+});
+const pending = [];
+const ctx = { waitUntil: (p) => void pending.push(p) };
+const settle = () => Promise.all(pending.splice(0));
 
 const future = new Date(Date.now() + 7 * 86_400_000).toISOString().slice(0, 10);
 const trip = { from: "Aéroport Nice Côte d'Azur", to: "Monaco", date: future, time: "10:00", passengers: 2, bags: 2, vehicle: "Mercedes Classe S", price: 1 };
@@ -81,8 +89,60 @@ describe("connexion", () => {
     for (let i = 0; i < 5; i++) await login("inconnu2@x.fr", "faux");
     assert.equal((await login("inconnu2@x.fr")).status, 429);
   });
-  it("répond 204 à « mot de passe oublié » que l'adresse existe ou non", async () => {
+  it("répond 204 à « mot de passe oublié » que l'adresse existe ou non, sans envoyer d'e-mail à une adresse inconnue", async () => {
+    mails.length = 0;
     assert.equal((await call("/pro/password/forgot", { method: "POST", body: { email: "inconnu@x.fr" } })).status, 204);
+    await settle();
+    assert.equal(mails.length, 0);
+  });
+  it("envoie au client un lien de réinitialisation vers le site d'origine", async () => {
+    mails.length = 0;
+    assert.equal((await call("/pro/password/forgot", { method: "POST", body: { email: "Jean@hotel-a.mc" } })).status, 204);
+    await settle();
+    assert.equal(mails.length, 1);
+    assert.equal(mails[0].to, "jean@hotel-a.mc");
+    assert.match(mails[0].text, new RegExp(`${ORIGIN}/connexion/\\?reset=[0-9a-f]{64}`));
+  });
+  it("prévient l'équipe quand l'e-mail ne peut pas partir", async () => {
+    sent.length = 0;
+    mailOk = false;
+    await call("/pro/password/forgot", { method: "POST", body: { email: "bob@hotel-b.mc" } });
+    await settle();
+    mailOk = true;
+    assert.match(sent.at(-1).subject, /Mot de passe oublié/);
+  });
+  it("limite les demandes de réinitialisation à 3 par quart d'heure et par adresse", async () => {
+    mails.length = 0;
+    await db.run("INSERT INTO users (company_id, first_name, last_name, email, phone, role, password_hash, created_at) VALUES (1, 'Lim', 'Ite', 'limite2@hotel-a.mc', '+377 1', 'membre', 'x', ?)", new Date().toISOString());
+    for (let i = 0; i < 5; i++) await call("/pro/password/forgot", { method: "POST", body: { email: "limite2@hotel-a.mc" } });
+    await settle();
+    assert.equal(mails.length, 3);
+  });
+  it("change le mot de passe avec le lien, une seule fois, et ferme les sessions ouvertes", async () => {
+    mails.length = 0;
+    const old = await login("camille@hotel-a.mc");
+    await call("/pro/password/forgot", { method: "POST", body: { email: "camille@hotel-a.mc" } });
+    await settle();
+    const token = /reset=([0-9a-f]{64})/.exec(mails[0].text)[1];
+
+    const short = await call("/pro/password/reset", { method: "POST", body: { token, password: "court" } });
+    assert.equal(short.status, 400);
+    const ok = await call("/pro/password/reset", { method: "POST", body: { token, password: "nouveau-mot-de-passe" } });
+    assert.equal(ok.status, 204);
+
+    assert.equal((await call("/pro/me", { cookie: old.cookie })).status, 401);
+    assert.equal((await login("camille@hotel-a.mc")).status, 403);
+    assert.equal((await login("camille@hotel-a.mc", "nouveau-mot-de-passe")).status, 200);
+    const again = await call("/pro/password/reset", { method: "POST", body: { token, password: "autre-mot-de-passe" } });
+    assert.equal(again.status, 400);
+    await db.run("UPDATE users SET password_hash = ? WHERE email = 'camille@hotel-a.mc'", await hashPassword("motdepasse"));
+  });
+  it("refuse un lien expiré ou inventé", async () => {
+    assert.equal((await call("/pro/password/reset", { method: "POST", body: { token: "0".repeat(64), password: "nouveau-mot-de-passe" } })).status, 400);
+    const { id } = await db.get("SELECT id FROM users WHERE email = 'jean@hotel-a.mc'");
+    const token = await createResetToken(db, id);
+    await db.run("UPDATE password_resets SET expires_at = ?", Date.now() - 1);
+    assert.equal((await call("/pro/password/reset", { method: "POST", body: { token, password: "nouveau-mot-de-passe" } })).status, 400);
   });
   it("répond au CORS pour le site autorisé uniquement", async () => {
     const ok = await call("/pro/me", { method: "OPTIONS" });

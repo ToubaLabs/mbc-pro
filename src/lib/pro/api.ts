@@ -42,6 +42,8 @@ export const proApi = {
     isDemo() ? demo.login(email, password) : call("/pro/login", post({ email, password })),
   forgotPassword: (email: string): Promise<void> =>
     isDemo() ? Promise.resolve() : call("/pro/password/forgot", post({ email })),
+  resetPassword: (token: string, password: string): Promise<void> =>
+    isDemo() ? Promise.resolve() : call("/pro/password/reset", post({ token, password })),
   logout: (): Promise<void> => (isDemo() ? demo.logout() : call("/pro/logout", { method: "POST" })),
   reservations: (scope: "upcoming" | "past"): Promise<Reservation[]> =>
     isDemo() ? demo.reservations(scope) : call(`/pro/reservations?scope=${scope}`),
