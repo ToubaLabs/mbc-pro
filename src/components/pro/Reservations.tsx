@@ -1,6 +1,6 @@
 "use client";
 // Espace Pro (v1.3) — ligne de course et fenêtre de détail (Figma page 18, écrans R1 à R3).
-import Link from "next/link";
+import Link from "@/i18n/LocalizedLink";
 import { Modal } from "@/components/ui";
 import { bookingQuery } from "@/lib/query";
 import { formatDate } from "@/lib/whatsapp";

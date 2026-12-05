@@ -40,8 +40,6 @@ export const proApi = {
     isDemo() ? demo.me() : call<ProUser>("/pro/me").catch((e) => { if (e.message === "unauthorized") return null; throw e; }),
   login: (email: string, password: string): Promise<LoginResult> =>
     isDemo() ? demo.login(email, password) : call("/pro/login", post({ email, password })),
-  verify: (challengeId: string, code: string): Promise<ProUser> =>
-    isDemo() ? demo.verify(challengeId, code) : call("/pro/login/verify", post({ challengeId, code })),
   forgotPassword: (email: string): Promise<void> =>
     isDemo() ? Promise.resolve() : call("/pro/password/forgot", post({ email })),
   logout: (): Promise<void> => (isDemo() ? demo.logout() : call("/pro/logout", { method: "POST" })),

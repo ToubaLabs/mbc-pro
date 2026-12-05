@@ -1,8 +1,8 @@
 "use client";
 // Espace Pro (v1.3) — bouton de l'en-tête : « Se connecter » ou « Prénom · Pro » avec le menu du compte.
-import Link from "next/link";
 import LocalizedLink from "@/i18n/LocalizedLink";
 import { useI18n } from "@/i18n/context";
+import { localeHref } from "@/i18n/locales";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { usePro } from "@/lib/pro/session";
@@ -15,7 +15,7 @@ const UserIcon = () => (
 
 export default function AccountButton() {
   const { user, ready, openLogin, logout } = usePro();
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
   const path = usePathname();
@@ -50,9 +50,9 @@ export default function AccountButton() {
             <span className="label">{user.firstName} {user.lastName}</span>
             <span className="caption muted">{user.company.name}</span>
           </div>
-          <Link role="menuitem" href="/mes-reservations/">Mes réservations</Link>
+          <LocalizedLink role="menuitem" href="/mes-reservations/">Mes réservations</LocalizedLink>
           <LocalizedLink role="menuitem" href="/reserver/">Réserver une course</LocalizedLink>
-          <button role="menuitem" type="button" onClick={async () => { await logout(); router.push("/"); }}>Se déconnecter</button>
+          <button role="menuitem" type="button" onClick={async () => { await logout(); router.push(localeHref(locale, "/")); }}>Se déconnecter</button>
         </div>
       )}
     </div>

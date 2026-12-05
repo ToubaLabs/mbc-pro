@@ -4,13 +4,17 @@
 import { Suspense, useEffect } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import LoginForm from "@/components/pro/LoginForm";
+import { useI18n } from "@/i18n/context";
+import { localeHref } from "@/i18n/locales";
 import { usePro } from "@/lib/pro/session";
 
 function Connexion() {
   const { user } = usePro();
+  const { locale } = useI18n();
   const router = useRouter();
   const next = useSearchParams().get("next");
-  const target = next && next.startsWith("/") ? next : "/mes-reservations/";
+  // « next » doit rester un chemin du site (pas de // ni de \ qui mèneraient vers un autre domaine).
+  const target = next && /^\/(?![/\\])/.test(next) ? next : localeHref(locale, "/mes-reservations/");
   useEffect(() => { if (user) router.replace(target); }, [user, router, target]);
   return (
     <section className="section section--alt">

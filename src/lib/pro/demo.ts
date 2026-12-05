@@ -1,6 +1,6 @@
 // Espace Pro (v1.3) — MODE DÉMO, utilisé seulement si site.proApi.baseUrl est vide.
-// Permet de tester tout le parcours sans API : n'importe quel e-mail, n'importe quel mot de passe,
-// puis n'importe quel code à 6 chiffres. Les données restent dans l'onglet (sessionStorage).
+// Permet de tester tout le parcours sans API : n'importe quel e-mail et n'importe quel mot de passe
+// (comme l'API réelle, sans code de vérification). Les données restent dans l'onglet (sessionStorage).
 import { ApiError, type LoginResult, type NewReservation, type ProUser, type Reservation } from "./types";
 
 const KEY = "mbc-pro-demo";
@@ -23,11 +23,8 @@ const wait = <T,>(v: T) => new Promise<T>((r) => setTimeout(() => r(v), 400));
 export const me = async () => wait(load().logged ? user : null);
 export const login = async (email: string, password: string): Promise<LoginResult> => {
   if (!email.includes("@") || !password) throw new ApiError("E-mail ou mot de passe incorrect.");
-  return wait({ status: "code", challengeId: "demo", sentTo: email });
-};
-export const verify = async (_: string, code: string) => {
-  if (!/^\d{6}$/.test(code)) throw new ApiError("Code incorrect. Vérifiez le dernier e-mail reçu.");
-  const s = load(); s.logged = true; save(s); return wait(user);
+  const s = load(); s.logged = true; save(s);
+  return wait({ status: "ok", user });
 };
 export const logout = async () => { const s = load(); s.logged = false; save(s); };
 export const reservations = async (scope: "upcoming" | "past") => {
