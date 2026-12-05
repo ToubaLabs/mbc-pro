@@ -2,6 +2,8 @@
 // Espace Pro (v1.3) — étape 3 « Confirmation » du formulaire du site, à la place de l'étape WhatsApp
 // quand un client Pro est connecté (Figma page 18, écran F3).
 import Link from "@/i18n/LocalizedLink";
+import { useI18n } from "@/i18n/context";
+import { localeHref } from "@/i18n/locales";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Progress } from "@/components/ui";
@@ -12,8 +14,9 @@ import { formatDate, type Booking } from "@/lib/whatsapp";
 import { site } from "@/data/site";
 
 export default function ProConfirm({ b }: { b: Booking }) {
-  const { user } = usePro();
+  const { user, setUser } = usePro();
   const router = useRouter();
+  const { locale } = useI18n();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   if (!user) return null;
@@ -47,8 +50,9 @@ export default function ProConfirm({ b }: { b: Booking }) {
     const data = { from: b.from, to: b.to, date: b.date, time: b.time, passengers: b.passengers, bags: b.bags, vehicle: b.vehicle!, qty: b.qty, extraVan: b.extraVehicle || undefined, price: b.price! };
     try {
       const r = b.modif ? await proApi.update(b.modif, data) : await proApi.create(data);
-      router.push(`/mes-reservations/?ok=${encodeURIComponent(r.ref)}`);
+      router.push(localeHref(locale, `/mes-reservations/?ok=${encodeURIComponent(r.ref)}`));
     } catch (e) {
+      if (e instanceof Error && e.message === "unauthorized") { setUser(null); return; }
       setError(e instanceof Error ? e.message : "La réservation n'a pas pu être envoyée.");
       setBusy(false);
     }

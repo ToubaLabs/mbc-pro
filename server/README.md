@@ -45,6 +45,14 @@ npm test                                        # tests (SQLite en mémoire, san
 | `ALLOWED_ORIGINS` | `vars` | Origines autorisées à appeler l'API (CORS), séparées par des virgules. `*` correspond à un seul label d'hôte. | `SITE_URL` |
 | `SITE_URL` | `vars` | Adresse publique du site | `https://monacoblackcar.mc` |
 | `FORMSPREE_ENDPOINT` | `vars` | Formulaire Formspree qui reçoit les e-mails à l'équipe | celui de la page Contact |
+| `RESEND_API_KEY` | secret | Clé API [Resend](https://resend.com) pour envoyer le lien de réinitialisation de mot de passe aux clients. Sans elle, l'équipe est prévenue par Formspree et génère le mot de passe dans `/admin`. | — |
+| `MAIL_FROM` | `vars` | Expéditeur de ces e-mails (domaine vérifié chez Resend) | `Monaco Black Car <no-reply@monacoblackcar.mc>` (`wrangler.jsonc`) |
+
+### Activer l'envoi d'e-mails (mot de passe oublié)
+
+1. Créer un compte Resend (offre gratuite), puis **Domains → Add domain** `monacoblackcar.mc` et ajouter chez l'hébergeur DNS les enregistrements SPF/DKIM demandés ; attendre « Verified ».
+2. Créer une clé API (droit « Sending access ») et la poser : `npx wrangler secret put RESEND_API_KEY` (depuis `server/`).
+3. Appliquer la migration `0003_password_resets.sql` (`npm run db:migrate`) puis déployer l'API (`npm run deploy`).
 
 ## Routes
 
@@ -55,7 +63,8 @@ Le site (`src/lib/pro/api.ts`) appelle uniquement ces routes. La session est un 
 | GET | `/pro/me` | — | utilisateur (`ProUser`), ou `401` |
 | GET | `/pro/features` | — | fonctionnalités de l'API : `{ extraVan: true }` |
 | POST | `/pro/login` | `{ email, password }` | `{ status: "ok", user }` + cookie. Mauvais identifiants : `403` (jamais `401`, le site le lirait comme « non connecté ») ; 5 échecs par quart d'heure : `429` |
-| POST | `/pro/password/forgot` | `{ email }` | `204` toujours, même si l'adresse est inconnue |
+| POST | `/pro/password/forgot` | `{ email }` | `204` toujours, même si l'adresse est inconnue. Si le compte existe, un e-mail avec un lien `…/connexion/?reset=<jeton>` part au client (3 demandes par quart d'heure et par adresse) |
+| POST | `/pro/password/reset` | `{ token, password }` | `204`, nouveau mot de passe (10 caractères minimum) ; `400` si le lien est invalide, expiré (1 h) ou déjà utilisé. Les sessions ouvertes sont fermées |
 | POST | `/pro/logout` | — | `204` |
 | GET | `/pro/reservations?scope=upcoming\|past` | — | liste (à venir : date croissante ; passées : décroissante) |
 | POST | `/pro/reservations` | `{ from, to, date, time, passengers, bags, vehicle, qty?, extraVan? }` | réservation `en_attente` (`201`) ; `extraVan: true` ajoute un Mercedes Classe V à son tarif pour le trajet |
@@ -66,16 +75,16 @@ Statuts : `en_attente` → (validation dans `/admin`) → `confirmee` → `termi
 
 ## Comment les notifications fonctionnent
 
-Le site n'a ni service d'e-mail ni API WhatsApp : il n'a qu'un formulaire Formspree et des liens `wa.me`. L'API réutilise exactement ces deux outils, donc **rien n'est envoyé automatiquement au client**.
+Le site n'a pas d'API WhatsApp : l'API utilise Formspree (e-mails à l'équipe) et des liens `wa.me`, donc les confirmations de course ne sont **pas envoyées automatiquement au client**. Seul l'e-mail de réinitialisation de mot de passe part directement au client, via Resend.
 
 | Événement | Ce qui se passe |
 |---|---|
 | Demande créée ou modifiée | E-mail à l'équipe (Formspree). La course passe « en attente ». |
 | Validation (page `/admin`) | La course devient « confirmée ». Elle apparaît dans « Confirmations à envoyer » avec deux boutons : **WhatsApp** (lien `wa.me` vers le numéro du client) et **E-mail** (`mailto:`), messages déjà rédigés. L'équipe envoie depuis son téléphone **+33 6 49 83 14 34**, puis clique « Marquer comme envoyé ». |
 | Annulation (page `/admin`) | Même principe avec le message d'annulation (gratuite jusqu'à 24 h avant). |
-| Mot de passe oublié | E-mail à l'équipe, qui génère un nouveau mot de passe dans `/admin`. |
+| Mot de passe oublié | E-mail automatique au client (Resend) avec un lien valable 1 h, à usage unique, pour choisir un nouveau mot de passe. Si Resend n'est pas configuré ou échoue, l'équipe reçoit un e-mail (Formspree) et génère un mot de passe dans `/admin`. |
 
-**Pas de code de vérification par e-mail** à la connexion : il exigerait d'envoyer un e-mail à une adresse précise. Pour envoyer automatiquement e-mails et WhatsApp, il faudra un vrai service (Brevo ou Resend, WhatsApp Business) : seuls `notify.js` et `messages.js` sont à adapter.
+**Pas de code de vérification par e-mail** à la connexion. Resend est déjà branché pour la réinitialisation de mot de passe ; pour envoyer aussi les confirmations de course par e-mail et WhatsApp (WhatsApp Business), il restera à adapter `notify.js` et `messages.js`.
 
 ## Fichiers
 
@@ -84,7 +93,7 @@ Le site n'a ni service d'e-mail ni API WhatsApp : il n'a qu'un formulaire Formsp
 - `admin.js` : page d'administration (HTML).
 - `reservations.js` : validation, prix, statuts.
 - `auth.js` : mots de passe (PBKDF2), sessions, limiteur.
-- `notify.js`, `messages.js` : e-mail à l'équipe, textes des messages.
+- `notify.js`, `messages.js` : e-mail à l'équipe (Formspree), e-mail client (Resend), textes des messages.
 - `db.js` : accès D1 ; `memory-db.js` : SQLite en mémoire pour les tests.
-- `migrations/0001_init.sql` : schéma.
+- `migrations/0001_init.sql` : schéma ; `0002_extra_van.sql`, `0003_password_resets.sql` : évolutions.
 - `app.test.js` : tests.

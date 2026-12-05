@@ -12,11 +12,8 @@ import { whatsappLink } from "@/lib/whatsapp";
 export default function LoginForm({ onDone }: { onDone?: (u: ProUser) => void }) {
   const { setUser } = usePro();
   const [type, setType] = useState<"pro" | "particulier">("pro");
-  const [step, setStep] = useState<"form" | "code">("form");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [code, setCode] = useState("");
-  const [challenge, setChallenge] = useState({ id: "", sentTo: "" });
   const [error, setError] = useState("");
   const [info, setInfo] = useState("");
   const [busy, setBusy] = useState(false);
@@ -30,40 +27,12 @@ export default function LoginForm({ onDone }: { onDone?: (u: ProUser) => void })
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!email.includes("@") || !password) { setError("Indiquez votre e-mail et votre mot de passe."); return; }
-    run(async () => {
-      const r = await proApi.login(email.trim(), password);
-      if (r.status === "ok") done(r.user);
-      else { setChallenge({ id: r.challengeId, sentTo: r.sentTo }); setStep("code"); }
-    });
-  };
-  const verify = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!/^\d{6}$/.test(code)) { setError("Le code contient 6 chiffres."); return; }
-    run(async () => done(await proApi.verify(challenge.id, code)));
+    run(async () => done((await proApi.login(email.trim(), password)).user));
   };
   const forgot = () => {
     if (!email.includes("@")) { setError("Indiquez d'abord votre e-mail."); return; }
-    run(async () => { await proApi.forgotPassword(email.trim()); setInfo(`Un lien pour choisir un nouveau mot de passe a été envoyé à ${email}.`); });
+    run(async () => { await proApi.forgotPassword(email.trim()); setInfo("Si un compte existe pour cette adresse, un e-mail contenant un lien pour choisir un nouveau mot de passe vient d'être envoyé. Pensez à vérifier vos courriers indésirables."); });
   };
-
-  if (step === "code") {
-    return (
-      <form className="pro-login" onSubmit={verify} noValidate>
-        <h2 className="display-s">Vérification</h2>
-        <p className="body-s muted">Nous avons envoyé un code à 6 chiffres à <strong>{challenge.sentTo}</strong>. Il est valable 10 minutes.</p>
-        <Field label="Code de vérification" error={error}>
-          <input className="pro-login__code" inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={code}
-            onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))} autoFocus />
-        </Field>
-        <button className="btn btn--primary btn--block" disabled={busy}>{busy ? "Vérification…" : "Valider"}</button>
-        <div className="pro-login__links">
-          <button type="button" className="link" onClick={() => run(async () => { await proApi.login(email, password); setInfo("Nouveau code envoyé."); })}>Renvoyer le code</button>
-          <button type="button" className="link" onClick={() => { setStep("form"); setCode(""); setError(""); }}>Changer d'adresse</button>
-        </div>
-        {info && <p className="caption muted" role="status">{info}</p>}
-      </form>
-    );
-  }
 
   return (
     <form className="pro-login" onSubmit={submit} noValidate>

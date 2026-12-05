@@ -1,6 +1,6 @@
 "use client";
 // Espace Pro (v1.3) — page « Mes réservations » : à venir et passées (Figma page 18, écrans R1 à R4, R6).
-import Link from "next/link";
+import Link from "@/i18n/LocalizedLink";
 import { Suspense, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import LoginForm from "@/components/pro/LoginForm";
@@ -10,7 +10,7 @@ import { usePro } from "@/lib/pro/session";
 import type { Reservation } from "@/lib/pro/types";
 
 function MesReservations() {
-  const { user, ready } = usePro();
+  const { user, ready, setUser } = usePro();
   const ok = useSearchParams().get("ok");
   const [tab, setTab] = useState<"upcoming" | "past">("upcoming");
   const [list, setList] = useState<Reservation[] | null>(null);
@@ -20,8 +20,12 @@ function MesReservations() {
   useEffect(() => {
     if (!user) return;
     setList(null); setError("");
-    proApi.reservations(tab).then(setList).catch(() => setError("Impossible de charger les réservations. Réessayez dans un instant."));
-  }, [user, tab]);
+    proApi.reservations(tab).then(setList).catch((e) => {
+      // Session expirée : on revient au formulaire de connexion.
+      if (e instanceof Error && e.message === "unauthorized") setUser(null);
+      else setError("Impossible de charger les réservations. Réessayez dans un instant.");
+    });
+  }, [user, tab, setUser]);
 
   if (!ready) return <div className="container section"><p className="muted">Chargement…</p></div>;
   if (!user) {
@@ -51,7 +55,7 @@ function MesReservations() {
 
         {ok && (
           <p className="pro-toast" role="status">
-            Demande {ok} envoyée. Vous recevrez la confirmation par e-mail et par WhatsApp, généralement en moins de 15 minutes.
+            Demande {ok} envoyée. Notre équipe la valide puis vous envoie la confirmation par WhatsApp ou par e-mail, généralement en moins de 15 minutes.
           </p>
         )}
 

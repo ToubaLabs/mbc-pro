@@ -73,6 +73,28 @@ export async function userFromToken(db, token) {
 
 export const destroySession = async (db, token) => db.run("DELETE FROM sessions WHERE token_hash = ?", await sha256(token));
 
+export const RESET_MINUTES = 60;
+export const MIN_PASSWORD = 10;
+
+/** Crée un jeton de réinitialisation à usage unique (remplace le précédent de l'utilisateur). */
+export async function createResetToken(db, userId) {
+  const token = toHex(crypto.getRandomValues(new Uint8Array(32)));
+  await db.run("DELETE FROM password_resets WHERE user_id = ?", userId);
+  await db.run("INSERT INTO password_resets (token_hash, user_id, expires_at) VALUES (?, ?, ?)", await sha256(token), userId, Date.now() + RESET_MINUTES * 60_000);
+  return token;
+}
+
+/** Consomme un jeton : renvoie l'identifiant de l'utilisateur s'il est valide, sinon null. Le jeton ne sert qu'une fois. */
+export async function consumeResetToken(db, token) {
+  if (typeof token !== "string" || !token) return null;
+  const hash = await sha256(token);
+  const row = await db.get("SELECT user_id, expires_at FROM password_resets WHERE token_hash = ?", hash);
+  if (!row) return null;
+  // La suppression décide : si deux requêtes utilisent le même jeton en même temps, une seule passe.
+  if ((await db.run("DELETE FROM password_resets WHERE token_hash = ?", hash)).changes !== 1) return null;
+  return row.expires_at < Date.now() ? null : row.user_id;
+}
+
 export function parseCookies(header = "") {
   return Object.fromEntries(
     header.split(";").map((part) => {

@@ -42,9 +42,7 @@ export type Reservation = {
 /** Données envoyées par l'étape 3 « Confirmation » du formulaire du site. */
 export type NewReservation = Pick<Reservation, "from" | "to" | "date" | "time" | "passengers" | "bags" | "vehicle" | "qty" | "extraVan" | "price">;
 
-export type LoginResult =
-  | { status: "ok"; user: ProUser }
-  | { status: "code"; challengeId: string; sentTo: string };
+export type LoginResult = { status: "ok"; user: ProUser };
 
 export const statusLabel: Record<ReservationStatus, string> = {
   en_attente: "En attente de validation",

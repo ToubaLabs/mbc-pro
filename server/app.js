@@ -1,6 +1,6 @@
-import { COOKIE, createLimiter, createSession, destroySession, parseCookies, sessionCookie, userFromToken, verifyAgainstDummy, verifyPassword } from "./auth.js";
+import { COOKIE, MIN_PASSWORD, RESET_MINUTES, consumeResetToken, createLimiter, createResetToken, createSession, destroySession, hashPassword, parseCookies, sessionCookie, userFromToken, verifyAgainstDummy, verifyPassword } from "./auth.js";
 import { createAdmin } from "./admin.js";
-import { teamMessage, idOfRef } from "./messages.js";
+import { teamMessage, idOfRef, passwordResetMessage } from "./messages.js";
 import { HttpError, createReservation, getReservation, listForCompany, parseTrip, toApi, updateReservation } from "./reservations.js";
 
 const MAX_BODY = 100_000;
@@ -66,6 +66,9 @@ export function configFrom(env) {
     allowedOrigins: (env.ALLOWED_ORIGINS ?? siteUrl).split(",").map((s) => s.trim()).filter(Boolean),
     adminPassword: env.ADMIN_PASSWORD ?? "",
     formspreeEndpoint: env.FORMSPREE_ENDPOINT ?? "https://formspree.io/f/xkjjpdva",
+    // E-mails envoyés directement aux clients (réinitialisation de mot de passe) via Resend.
+    resendApiKey: env.RESEND_API_KEY ?? "",
+    mailFrom: env.MAIL_FROM ?? "",
     // SameSite=None + Secure en production (site et API sur des domaines différents) ; Lax en développement local.
     secureCookies: !env.LOCAL_DEV,
   };
@@ -74,6 +77,7 @@ export function configFrom(env) {
 /** Crée le gestionnaire de requêtes de l'API Pro (Request → Response). `ctx.waitUntil` sert aux envois en arrière-plan. */
 export function createHandler({ db, notifier, config }) {
   const loginLimiter = createLimiter(db, 5);
+  const forgotLimiter = createLimiter(db, 3);
   const admin = createAdmin({ db, config });
 
   async function pro(request, url, path, origin, ctx) {
@@ -113,14 +117,39 @@ export function createHandler({ db, notifier, config }) {
 
     if (request.method === "POST" && path === "/pro/password/forgot") {
       const { email } = await readJson(request);
-      const row = typeof email === "string" ? await db.get("SELECT * FROM users WHERE email = ?", email.trim()) : null;
-      // Toujours 204 : on ne révèle pas si l'adresse existe. L'équipe est prévenue et envoie un nouveau mot de passe.
+      // Toujours 204 : on ne révèle pas si l'adresse existe.
+      if (typeof email !== "string" || !email.includes("@") || email.length > 200) return json(204);
+      const key = `forgot|${email.trim().toLowerCase()}|${request.headers.get("cf-connecting-ip") ?? "local"}`;
+      if (await forgotLimiter.blocked(key)) return json(204);
+      await forgotLimiter.fail(key); // chaque demande compte : 3 par quart d'heure et par adresse
+      const row = await db.get("SELECT * FROM users WHERE email = ?", email.trim());
       if (row) {
-        notify({
-          subject: `Mot de passe oublié — ${row.first_name} ${row.last_name}`,
-          message: `${row.first_name} ${row.last_name} (${row.email}, ${row.phone}) demande un nouveau mot de passe.\nÀ générer dans la page d'administration de l'espace Pro.`,
-        }, row.email);
+        const token = await createResetToken(db, row.id);
+        // Le lien ramène sur le site d'où vient la demande (préproduction, production…).
+        const base = origin && isAllowedOrigin(origin, config.allowedOrigins) ? origin : config.siteUrl;
+        const link = `${base}/connexion/?reset=${token}`;
+        ctx.waitUntil(
+          (async () => {
+            const { subject, text, html } = passwordResetMessage(row.first_name, link, RESET_MINUTES);
+            if (await notifier.mail({ to: row.email, subject, text, html })) return;
+            // Envoi impossible (service d'e-mail non configuré ou en panne) : l'équipe génère un mot de passe dans /admin.
+            await notifier.team({
+              subject: `Mot de passe oublié — ${row.first_name} ${row.last_name}`,
+              message: `${row.first_name} ${row.last_name} (${row.email}, ${row.phone}) demande un nouveau mot de passe, mais l'e-mail de réinitialisation n'a pas pu être envoyé.\nÀ générer dans la page d'administration de l'espace Pro.`,
+            }, row.email);
+          })(),
+        );
       }
+      return json(204);
+    }
+
+    if (request.method === "POST" && path === "/pro/password/reset") {
+      const { token, password } = await readJson(request);
+      if (typeof password !== "string" || password.length < MIN_PASSWORD || password.length > 200) throw new HttpError(400, `Le mot de passe doit contenir au moins ${MIN_PASSWORD} caractères.`);
+      const userId = await consumeResetToken(db, token);
+      if (!userId) throw new HttpError(400, "Ce lien n'est plus valable. Refaites une demande de réinitialisation.");
+      await db.run("UPDATE users SET password_hash = ? WHERE id = ?", await hashPassword(password), userId);
+      await db.run("DELETE FROM sessions WHERE user_id = ?", userId); // toute session ouverte avec l'ancien mot de passe est fermée
       return json(204);
     }
 
