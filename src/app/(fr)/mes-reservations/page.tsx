@@ -5,12 +5,15 @@ import { Suspense, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import LoginForm from "@/components/pro/LoginForm";
 import { ReservationDetail, ReservationRow } from "@/components/pro/Reservations";
+import { useI18n } from "@/i18n/context";
+import { fill } from "@/i18n/format";
 import { proApi } from "@/lib/pro/api";
 import { usePro } from "@/lib/pro/session";
 import type { Reservation } from "@/lib/pro/types";
 
 function MesReservations() {
   const { user, ready, setUser } = usePro();
+  const p = useI18n().t.pro;
   const ok = useSearchParams().get("ok");
   const [tab, setTab] = useState<"upcoming" | "past">("upcoming");
   const [list, setList] = useState<Reservation[] | null>(null);
@@ -23,18 +26,18 @@ function MesReservations() {
     proApi.reservations(tab).then(setList).catch((e) => {
       // Session expirée : on revient au formulaire de connexion.
       if (e instanceof Error && e.message === "unauthorized") setUser(null);
-      else setError("Impossible de charger les réservations. Réessayez dans un instant.");
+      else setError(p.loadError);
     });
-  }, [user, tab, setUser]);
+  }, [user, tab, setUser, p.loadError]);
 
-  if (!ready) return <div className="container section"><p className="muted">Chargement…</p></div>;
+  if (!ready) return <div className="container section"><p className="muted">{p.loading}</p></div>;
   if (!user) {
     return (
       <section className="section section--alt">
         <div className="container pro-connexion">
           <div className="stack">
-            <h1 className="display-l">Mes réservations</h1>
-            <p className="muted" style={{ margin: 0 }}>Connectez-vous avec votre compte Pro pour voir les courses de votre établissement.</p>
+            <h1 className="display-l">{p.myTitle}</h1>
+            <p className="muted" style={{ margin: 0 }}>{p.myLoginPrompt}</p>
           </div>
           <div className="card card--pad pro-connexion__card"><LoginForm /></div>
         </div>
@@ -47,31 +50,29 @@ function MesReservations() {
       <div className="container stack" style={{ gap: 28 }}>
         <div className="section-head--row section-head" style={{ marginBottom: 0 }}>
           <div className="stack" style={{ gap: 8 }}>
-            <h1 className="display-l">Mes réservations</h1>
-            <p className="muted" style={{ margin: 0 }}>Toutes les courses de {user.company.name}, réservées par vous ou vos collègues.</p>
+            <h1 className="display-l">{p.myTitle}</h1>
+            <p className="muted" style={{ margin: 0 }}>{fill(p.myIntro, { company: user.company.name })}</p>
           </div>
-          <Link href="/reserver/" className="btn btn--primary">Réserver une course</Link>
+          <Link href="/reserver/" className="btn btn--primary">{p.bookRide}</Link>
         </div>
 
         {ok && (
-          <p className="pro-toast" role="status">
-            Demande {ok} envoyée. Notre équipe la valide puis vous envoie la confirmation par WhatsApp ou par e-mail, généralement en moins de 15 minutes.
-          </p>
+          <p className="pro-toast" role="status">{fill(p.sent, { ref: ok })}</p>
         )}
 
-        <div className="chips" role="tablist" aria-label="Période">
-          {([["upcoming", "À venir"], ["past", "Passées"]] as const).map(([k, l]) => (
+        <div className="chips" role="tablist" aria-label={p.tabsAria}>
+          {([["upcoming", p.upcoming], ["past", p.past]] as const).map(([k, l]) => (
             <button key={k} role="tab" type="button" className="chip" aria-selected={tab === k} aria-pressed={tab === k} onClick={() => setTab(k)}>{l}</button>
           ))}
         </div>
 
         {error && <p className="field-error" role="alert">{error}</p>}
-        {!list && !error && <p className="muted">Chargement…</p>}
+        {!list && !error && <p className="muted">{p.loading}</p>}
         {list && list.length === 0 && (
           <div className="empty">
-            <h2 className="display-s">{tab === "upcoming" ? "Aucune course à venir" : "Aucune course passée"}</h2>
-            <p className="muted">Les courses réservées par votre établissement apparaîtront ici.</p>
-            <Link href="/reserver/" className="btn btn--primary">Réserver une course</Link>
+            <h2 className="display-s">{tab === "upcoming" ? p.emptyUpcoming : p.emptyPast}</h2>
+            <p className="muted">{p.emptyText}</p>
+            <Link href="/reserver/" className="btn btn--primary">{p.bookRide}</Link>
           </div>
         )}
         {list && list.length > 0 && (

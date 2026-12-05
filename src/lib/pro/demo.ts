@@ -22,7 +22,7 @@ const wait = <T,>(v: T) => new Promise<T>((r) => setTimeout(() => r(v), 400));
 
 export const me = async () => wait(load().logged ? user : null);
 export const login = async (email: string, password: string): Promise<LoginResult> => {
-  if (!email.includes("@") || !password) throw new ApiError("E-mail ou mot de passe incorrect.");
+  if (!email.includes("@") || !password) throw new ApiError("E-mail ou mot de passe incorrect.", 403);
   const s = load(); s.logged = true; save(s);
   return wait({ status: "ok", user });
 };

@@ -11,7 +11,7 @@ import { usePro } from "@/lib/pro/session";
 
 function Connexion() {
   const { user } = usePro();
-  const { locale } = useI18n();
+  const { locale, t } = useI18n();
   const router = useRouter();
   const params = useSearchParams();
   const next = params.get("next");
@@ -23,9 +23,9 @@ function Connexion() {
     <section className="section section--alt">
       <div className="container pro-connexion">
         <div className="stack">
-          <span className="kicker">Espace client</span>
-          <h1 className="display-l">{reset ? "Choisissez un nouveau mot de passe" : "Retrouvez vos réservations"}</h1>
-          <p className="muted" style={{ margin: 0 }}>Clients Pro : réservez sur facture et suivez toutes les courses de votre établissement.</p>
+          <span className="kicker">{t.pro.pageKicker}</span>
+          <h1 className="display-l">{reset ? t.pro.pageResetTitle : t.pro.pageTitle}</h1>
+          <p className="muted" style={{ margin: 0 }}>{t.pro.pageIntro}</p>
         </div>
         <div className="card card--pad pro-connexion__card">{reset ? <ResetPasswordForm token={reset} /> : <LoginForm />}</div>
       </div>

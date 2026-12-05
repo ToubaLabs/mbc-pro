@@ -64,7 +64,7 @@ export function Progress({ step }: { step: 1 | 2 | 3 }) {
   const { t } = useI18n();
   const { user } = usePro();
   // Espace Pro (v1.3) : la 3e étape devient « Confirmation » pour un client Pro connecté
-  const steps = [t.common.trip, t.step2.vehicle, user ? "Confirmation" : "WhatsApp"];
+  const steps = [t.common.trip, t.step2.vehicle, user ? t.pro.confirmStep : "WhatsApp"];
   return (
     <ol className="progress" aria-label={t.accessibility.step.replace("{step}", String(step))}>
       {steps.map((s, i) => (

@@ -16,7 +16,7 @@ async function call<T>(path: string, init?: RequestInit): Promise<T> {
   if (!res.ok) {
     let message = "Une erreur est survenue. Réessayez ou appelez-nous.";
     try { message = (await res.json()).message ?? message; } catch {}
-    throw new ApiError(res.status === 401 ? "unauthorized" : message);
+    throw new ApiError(res.status === 401 ? "unauthorized" : message, res.status);
   }
   return (res.status === 204 ? undefined : await res.json()) as T;
 }

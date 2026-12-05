@@ -23,6 +23,10 @@
 /* Panneau « Se connecter » (glisse depuis la droite) */
 .pro-panel { position: fixed; inset: 0; z-index: 90; background: rgba(0,0,0,.55); display: flex; justify-content: flex-end; animation: pro-fade .35s ease; }
 .pro-panel__box { width: min(440px, 100%); height: 100%; overflow-y: auto; background: var(--graphite); border-left: 1px solid var(--line); padding: 32px; display: grid; gap: 28px; align-content: start; animation: pro-slide .45s cubic-bezier(.22,1,.36,1); }
+.modal__head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; }
+.modal__close { flex: none; display: inline-grid; place-items: center; width: 44px; height: 44px; border: 1px solid var(--line); border-radius: 50%; background: transparent; color: var(--pearl); cursor: pointer; transition: border-color .15s, color .15s; }
+.modal__close:hover { border-color: var(--champagne); color: var(--champagne); }
+.modal__close:focus-visible { outline: 2px solid var(--champagne); outline-offset: 2px; }
 @keyframes pro-fade { from { opacity: 0; } }
 @keyframes pro-slide { from { transform: translateX(56px); opacity: 0; } }
 @media (max-width: 760px) { .pro-panel__box { padding: 24px 20px; } }

@@ -44,11 +44,8 @@ export type NewReservation = Pick<Reservation, "from" | "to" | "date" | "time" |
 
 export type LoginResult = { status: "ok"; user: ProUser };
 
-export const statusLabel: Record<ReservationStatus, string> = {
-  en_attente: "En attente de validation",
-  confirmee: "Confirmée",
-  terminee: "Terminée",
-  annulee: "Annulée",
-};
-
-export class ApiError extends Error {}
+export class ApiError extends Error {
+  constructor(message: string, readonly status?: number) {
+    super(message);
+  }
+}

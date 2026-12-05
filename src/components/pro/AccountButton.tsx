@@ -50,9 +50,9 @@ export default function AccountButton() {
             <span className="label">{user.firstName} {user.lastName}</span>
             <span className="caption muted">{user.company.name}</span>
           </div>
-          <LocalizedLink role="menuitem" href="/mes-reservations/">Mes réservations</LocalizedLink>
-          <LocalizedLink role="menuitem" href="/reserver/">Réserver une course</LocalizedLink>
-          <button role="menuitem" type="button" onClick={async () => { await logout(); router.push(localeHref(locale, "/")); }}>Se déconnecter</button>
+          <LocalizedLink role="menuitem" href="/mes-reservations/">{t.pro.menu.reservations}</LocalizedLink>
+          <LocalizedLink role="menuitem" href="/reserver/">{t.pro.menu.book}</LocalizedLink>
+          <button role="menuitem" type="button" onClick={async () => { await logout(); router.push(localeHref(locale, "/")); }}>{t.pro.menu.signOut}</button>
         </div>
       )}
     </div>

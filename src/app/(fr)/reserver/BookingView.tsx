@@ -19,7 +19,7 @@ function Step1() {
         <Progress step={1} />
         <h1 className="display-l">{t.step1.title}</h1>
         <p className="muted" style={{ margin: 0 }}>
-          {user ? "Le prix fixe s'affiche à l'étape suivante. La course est facturée sur le compte de l'établissement." : t.step1.subtitle}
+          {user ? t.pro.step1Subtitle : t.step1.subtitle}
         </p>
         <TripForm
           initial={{
