@@ -12,7 +12,7 @@ import TripSummary from "@/components/TripSummary";
 import { proApi } from "@/lib/pro/api";
 import { usePro } from "@/lib/pro/session";
 import { durationLabel } from "@/lib/pro/duration";
-import type { Booking } from "@/lib/whatsapp";
+import { totalPrice, type Booking } from "@/lib/whatsapp";
 import { site } from "@/data/site";
 
 /** Téléphone international : indicatif pays obligatoire, 8 à 15 chiffres (même règle que l'API). */
@@ -60,7 +60,9 @@ export default function ProConfirm({ b }: { b: Booking }) {
     );
   }
 
-  if (!b.price && !b.other && !b.days) {
+  // Le prix du véhicule et celui du van supplémentaire sont recalculés à chaque étape : le total est leur somme.
+  const total = totalPrice(b.price, b.extraPrice, b.extraVehicle);
+  if (total === undefined && !b.other && !b.days) {
     return (
       <div className="container booking" style={{ display: "block" }}>
         <div className="empty">
@@ -86,7 +88,7 @@ export default function ProConfirm({ b }: { b: Booking }) {
       from: b.from, to: b.to, date: b.date, time: b.time, passengers: b.passengers, bags: b.bags, vehicle: b.vehicle!, qty: b.qty, extraVan: b.extraVehicle || undefined,
       service: b.service, hours: b.service === "hourly" && !b.days ? b.hours : undefined, days: b.service === "hourly" ? b.days : undefined, customVehicle: b.other || undefined,
       client: { firstName: client.firstName.trim(), lastName: client.lastName.trim(), phone: client.phone.trim() },
-      flight: flight.trim() || undefined, notes: notes.trim() || undefined, price: b.price,
+      flight: flight.trim() || undefined, notes: notes.trim() || undefined, price: total,
     };
     try {
       const r = b.modif ? await proApi.update(b.modif, data) : await proApi.create(data);
@@ -136,7 +138,7 @@ export default function ProConfirm({ b }: { b: Booking }) {
             <div><dt>{p.date}</dt><dd>{formatDateLocale(b.date, locale)}, {b.time}</dd></div>
             {flight.trim() && <div><dt>{p.flightRecap}</dt><dd>{flight}</dd></div>}
             <div><dt>{p.passengers}</dt><dd>{fill(p.passengersValue, { n: b.passengers, bags: b.bags })}</dd></div>
-            <div><dt>{p.vehicle}</dt><dd>{b.other ? fill(p.otherRecap, { vehicle: b.other }) : <>{b.qty && b.qty > 1 ? `${b.qty} × ` : ""}{b.vehicle}{b.extraVehicle ? " + Mercedes Classe V" : ""}{b.price ? ` (${fill(p.vehicleTotal, { price: b.price })})` : ""}</>}</dd></div>
+            <div><dt>{p.vehicle}</dt><dd>{b.other ? fill(p.otherRecap, { vehicle: b.other }) : <>{b.qty && b.qty > 1 ? `${b.qty} × ` : ""}{b.vehicle}{b.extraVehicle ? " + Mercedes Classe V" : ""}{total ? ` (${fill(p.vehicleTotal, { price: total })})` : ""}</>}</dd></div>
             <div><dt>{p.payment}</dt><dd>{p.paymentValue}</dd></div>
             <div><dt>{p.bookedByLabel}</dt><dd>{user.firstName} {user.lastName}</dd></div>
             {notes.trim() && <div><dt>{p.notesRecap}</dt><dd>{notes}</dd></div>}
