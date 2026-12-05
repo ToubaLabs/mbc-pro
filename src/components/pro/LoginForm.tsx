@@ -12,12 +12,15 @@ import { site } from "@/data/site";
 import { whatsappLink } from "@/lib/whatsapp";
 
 export default function LoginForm({ onDone }: { onDone?: (u: ProUser) => void }) {
-  const { setUser } = usePro();
+  const { setUser, closeLogin } = usePro();
   const { t } = useI18n();
   const p = t.pro;
   const [type, setType] = useState<"pro" | "particulier">("pro");
+  const [step, setStep] = useState<"form" | "code">("form");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [code, setCode] = useState("");
+  const [challenge, setChallenge] = useState({ id: "", sentTo: "" });
   const [error, setError] = useState("");
   const [info, setInfo] = useState("");
   const [busy, setBusy] = useState(false);
@@ -28,19 +31,52 @@ export default function LoginForm({ onDone }: { onDone?: (u: ProUser) => void })
     try { await fn(); } catch (e) {
       // L'API répond en français : on affiche le texte de la langue courante pour les cas connus.
       const status = e instanceof ApiError ? e.status : undefined;
-      setError(status === 403 ? p.errBadLogin : status === 429 ? p.errTooMany : e instanceof Error ? e.message : p.errGeneric);
+      const known = step === "code"
+        ? { 403: p.errBadCode, 400: p.errCodeExpired, 429: p.errTooMany }
+        : { 403: p.errBadLogin, 429: p.errTooMany };
+      setError((status && (known as Record<number, string>)[status]) || (e instanceof Error ? e.message : p.errGeneric));
     } finally { setBusy(false); }
+  };
+  const login = async () => {
+    const r = await proApi.login(email.trim(), password);
+    if (r.status === "ok") done(r.user);
+    else { setChallenge({ id: r.challengeId, sentTo: r.sentTo }); setStep("code"); setCode(""); }
   };
 
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!email.includes("@") || !password) { setError(p.errFields); return; }
-    run(async () => done((await proApi.login(email.trim(), password)).user));
+    run(login);
   };
+  const verify = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!/^\d{6}$/.test(code)) { setError(p.errCodeFormat); return; }
+    run(async () => done(await proApi.verify(challenge.id, code)));
+  };
+  const resend = () => run(async () => { await login(); setInfo(p.codeResent); });
   const forgot = () => {
     if (!email.includes("@")) { setError(p.errEmailFirst); return; }
     run(async () => { await proApi.forgotPassword(email.trim()); setInfo(p.forgotSent); });
   };
+
+  if (step === "code") {
+    return (
+      <form className="pro-login" onSubmit={verify} noValidate>
+        <h2 className="display-s">{p.codeTitle}</h2>
+        <p className="body-s muted">{fill(p.codeIntro, { email: challenge.sentTo })}</p>
+        <Field label={p.codeLabel} error={error}>
+          <input className="pro-login__code" inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={code}
+            onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))} autoFocus />
+        </Field>
+        <button className="btn btn--primary btn--block" disabled={busy}>{busy ? p.codeSubmitting : p.codeSubmit}</button>
+        <div className="pro-login__links">
+          <button type="button" className="link" onClick={resend} disabled={busy}>{p.codeResend}</button>
+          <button type="button" className="link" onClick={() => { setStep("form"); setCode(""); setError(""); setInfo(""); }}>{p.codeChange}</button>
+        </div>
+        {info && <p className="caption muted" role="status">{info}</p>}
+      </form>
+    );
+  }
 
   return (
     <form className="pro-login" onSubmit={submit} noValidate>
@@ -70,7 +106,7 @@ export default function LoginForm({ onDone }: { onDone?: (u: ProUser) => void })
           <button className="btn btn--primary btn--block" disabled={busy}>{busy ? p.signingIn : p.signIn}</button>
           <div className="pro-login__links">
             <button type="button" className="link" onClick={forgot}>{p.forgot}</button>
-            <Link className="link" href="/contact/#formulaire">{p.openAccount}</Link>
+            <Link className="link" href="/contact/#formulaire" onClick={closeLogin}>{p.openAccount}</Link>
           </div>
           <p className="caption muted" style={{ margin: 0 }}>{fill(p.invoiceNote, { phone: site.phoneDisplay })}</p>
         </>

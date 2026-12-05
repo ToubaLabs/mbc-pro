@@ -22,6 +22,10 @@ export function useBooking(): [Booking, (b: Partial<Booking>, path: string) => v
     price: params.get("price") ? Number(params.get("price")) : undefined,
     extraVehicle: params.get("extraVehicle") === "true" || undefined,
     modif: params.get("modif") ?? undefined,
+    service: params.get("service") === "hourly" ? "hourly" : undefined,
+    hours: params.get("hours") ? Number(params.get("hours")) : undefined,
+    days: params.get("days") ? Number(params.get("days")) : undefined,
+    other: params.get("other") ?? undefined,
   };
   const go = (b: Partial<Booking>, path: string) => {
     const next = { ...booking, ...b };
@@ -37,6 +41,10 @@ export function useBooking(): [Booking, (b: Partial<Booking>, path: string) => v
     if (next.price) q.set("price", String(next.price));
     if (next.extraVehicle) q.set("extraVehicle", "true");
     if (next.modif) q.set("modif", next.modif);
+    if (next.service) q.set("service", next.service);
+    if (next.hours) q.set("hours", String(next.hours));
+    if (next.days) q.set("days", String(next.days));
+    if (next.other) q.set("other", next.other);
     router.push(`${path}?${q.toString()}`);
   };
   return [booking, go];

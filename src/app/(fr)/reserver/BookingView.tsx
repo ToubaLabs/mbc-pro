@@ -33,6 +33,10 @@ function Step1() {
             qty: p.get("qty") ? Number(p.get("qty")) : undefined,
             // Espace Pro (v1.3) : réservation en cours de modification (depuis « Mes réservations »)
             modif: p.get("modif") ?? undefined,
+            service: p.get("service") === "hourly" ? "hourly" : undefined,
+            hours: p.get("hours") ? Number(p.get("hours")) : undefined,
+            days: p.get("days") ? Number(p.get("days")) : undefined,
+            other: p.get("other") ?? undefined,
             extraVehicle: p.get("extraVehicle") === "true" || undefined,
           }}
         />

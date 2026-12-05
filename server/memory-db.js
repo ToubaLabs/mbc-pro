@@ -8,6 +8,11 @@ export function memoryDb() {
   sqlite.exec(readFileSync(new URL("./migrations/0001_init.sql", import.meta.url), "utf8"));
   sqlite.exec(readFileSync(new URL("./migrations/0002_extra_van.sql", import.meta.url), "utf8"));
   sqlite.exec(readFileSync(new URL("./migrations/0003_password_resets.sql", import.meta.url), "utf8"));
+  sqlite.exec(readFileSync(new URL("./migrations/0004_dispatch.sql", import.meta.url), "utf8"));
+  sqlite.exec(readFileSync(new URL("./migrations/0005_client_info.sql", import.meta.url), "utf8"));
+  sqlite.exec(readFileSync(new URL("./migrations/0006_hourly_custom_vehicle.sql", import.meta.url), "utf8"));
+  sqlite.exec(readFileSync(new URL("./migrations/0007_login_challenges.sql", import.meta.url), "utf8"));
+  sqlite.exec(readFileSync(new URL("./migrations/0008_days.sql", import.meta.url), "utf8"));
   return {
     get: async (sql, ...params) => sqlite.prepare(sql).get(...params) ?? null,
     all: async (sql, ...params) => sqlite.prepare(sql).all(...params),

@@ -13,10 +13,17 @@ const longDate = (iso) =>
   new Date(`${iso}T12:00:00`).toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
 
 const tripLines = (r) => [
-  `Trajet : ${r.from_addr} → ${r.to_addr}`,
+  ...(r.client_last_name ? [`Client : ${r.client_first_name} ${r.client_last_name}, ${r.client_phone}`] : []),
+  ...(r.service === "hourly"
+    ? [`Service : mise à disposition, ${r.days ? `${r.days} jours` : `${r.hours} h`}`, `Lieu de prise en charge : ${r.from_addr}${r.to_addr !== r.from_addr ? ` (fin : ${r.to_addr})` : ""}`]
+    : [`Trajet : ${r.from_addr} → ${r.to_addr}`]),
   `Date : ${longDate(r.date)}, ${r.time}`,
+  ...(r.flight ? [`Vol / train : ${r.flight}`] : []),
   `Passagers : ${r.passengers}, bagages : ${r.bags}`,
-  `Véhicule : ${r.qty > 1 ? `${r.qty} × ` : ""}${r.vehicle}${r.extra_van ? " + Mercedes Classe V" : ""} (${r.price} € TTC au total)`,
+  r.custom_vehicle
+    ? `Véhicule demandé : ${r.vehicle} (prix sur demande)`
+    : `Véhicule : ${r.qty > 1 ? `${r.qty} × ` : ""}${r.vehicle}${r.extra_van ? " + Mercedes Classe V" : ""} (${r.days ? "prix sur demande" : `${r.price} € TTC au total`})`,
+  ...(r.notes ? [`Instructions : ${r.notes}`] : []),
 ];
 
 export function teamMessage(kind, r) {
@@ -67,6 +74,46 @@ export const mailtoUrl = (email, subject, text) =>
   `mailto:${email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(text)}`;
 
 const escapeHtml = (v) => String(v).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+
+/** E-mail du code de connexion (double authentification). */
+export function loginCodeMessage(firstName, code, minutes) {
+  const subject = `${code} est votre code de connexion Monaco Black Car`;
+  const text = [
+    `Bonjour ${firstName},`,
+    "",
+    `Votre code de connexion à l'espace Pro : ${code}`,
+    `Il est valable ${minutes} minutes et ne peut servir qu'une fois.`,
+    "",
+    "Si vous n'êtes pas à l'origine de cette connexion, ne communiquez ce code à personne et changez votre mot de passe.",
+    "",
+    `Monaco Black Car, ${TEAM_PHONE_DISPLAY}`,
+  ].join("\n");
+  const html = `<p>Bonjour ${escapeHtml(firstName)},</p>
+<p>Votre code de connexion à l'espace Pro :</p>
+<p style="font-size:28px;letter-spacing:6px;font-weight:700">${escapeHtml(code)}</p>
+<p>Il est valable ${minutes} minutes et ne peut servir qu'une fois.</p>
+<p style="color:#666;font-size:13px">Si vous n'êtes pas à l'origine de cette connexion, ne communiquez ce code à personne et changez votre mot de passe.</p>
+<p>Monaco Black Car, ${TEAM_PHONE_DISPLAY}</p>`;
+  return { subject, text, html };
+}
+
+/** E-mail d'alerte au dispatch : détail de la course et lien de confirmation en un clic. */
+export function dispatchMessage(kind, r, link) {
+  const ref = refOf(r.id);
+  const head = { created: "Nouvelle course", updated: "Course modifiée" }[kind];
+  const lines = [
+    `Établissement : ${r.company_name}`,
+    ...tripLines(r),
+    `Réservé par : ${r.first_name} ${r.last_name} (${r.email}, ${r.phone})`,
+  ];
+  const subject = `${head} ${ref} — ${r.company_name} — ${r.date} ${r.time}`;
+  const text = [`${head} ${ref} à confirmer et attribuer.`, "", ...lines, "", "Confirmer la course (chauffeur et plaque facultatifs) :", link].join("\n");
+  const html = `<p><strong>${head} ${ref}</strong> à confirmer et attribuer.</p>
+<p>${lines.map(escapeHtml).join("<br>")}</p>
+<p><a href="${escapeHtml(link)}" style="display:inline-block;padding:12px 22px;background:#c8a96a;color:#1a1a1a;text-decoration:none;border-radius:8px;font-weight:600">Confirmer la course — Dispatch</a></p>
+<p style="color:#666;font-size:13px">Lien personnel à usage unique : il ne fonctionne plus une fois la course confirmée ou modifiée.</p>`;
+  return { subject, text, html };
+}
 
 /** E-mail envoyé au client avec le lien pour choisir un nouveau mot de passe. */
 export function passwordResetMessage(firstName, link, minutes) {

@@ -17,6 +17,9 @@ export type ProUser = {
 
 export type ReservationStatus = "en_attente" | "confirmee" | "terminee" | "annulee";
 
+/** Client final pour qui la course est réservée (saisi par l'établissement). */
+export type ClientInfo = { firstName: string; lastName: string; phone: string };
+
 export type Reservation = {
   id: string;
   ref: string; // ex. « MBC-24903 »
@@ -29,7 +32,21 @@ export type Reservation = {
   vehicle: string;
   qty?: number;
   extraVan?: boolean;
-  price: number; // en euros, TTC
+  /** Transfert simple (par défaut) ou mise à disposition au tarif horaire */
+  service?: "transfer" | "hourly";
+  /** Durée de la mise à disposition, en heures */
+  hours?: number;
+  /** Durée en jours (5 et plus) au-delà de 96 h : prix sur demande */
+  days?: number;
+  /** Véhicule libre saisi par l'établissement : prix sur demande (price vaut null) */
+  customVehicle?: boolean;
+  /** Absent sur les courses créées avant l'ajout de ces informations */
+  client?: ClientInfo;
+  /** Numéro de vol ou de train */
+  flight?: string;
+  /** Instructions pour le chauffeur */
+  notes?: string;
+  price: number | null; // en euros, TTC ; null = prix sur demande (véhicule libre)
   status: ReservationStatus;
   bookedBy: string; // prénom + initiale de la personne qui a réservé
   driver?: { name: string; phone?: string };
@@ -40,9 +57,16 @@ export type Reservation = {
 };
 
 /** Données envoyées par l'étape 3 « Confirmation » du formulaire du site. */
-export type NewReservation = Pick<Reservation, "from" | "to" | "date" | "time" | "passengers" | "bags" | "vehicle" | "qty" | "extraVan" | "price">;
+export type NewReservation = Pick<Reservation, "from" | "to" | "date" | "time" | "passengers" | "bags" | "vehicle" | "qty" | "extraVan" | "service" | "hours" | "days" | "client" | "flight" | "notes"> & {
+  /** Prix calculé côté serveur (celui du navigateur est ignoré) ; absent pour un véhicule libre */
+  price?: number;
+  /** Véhicule libre demandé (texte) : le prix est alors sur demande */
+  customVehicle?: string;
+};
 
-export type LoginResult = { status: "ok"; user: ProUser };
+export type LoginResult =
+  | { status: "ok"; user: ProUser }
+  | { status: "code"; challengeId: string; sentTo: string };
 
 export class ApiError extends Error {
   constructor(message: string, readonly status?: number) {

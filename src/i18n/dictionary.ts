@@ -30,6 +30,17 @@ export type ProCopy = {
   errBadLogin: string;
   errTooMany: string;
   errLinkInvalid: string;
+  codeTitle: string;
+  codeIntro: string; // {email}
+  codeLabel: string;
+  codeSubmit: string;
+  codeSubmitting: string;
+  codeResend: string;
+  codeResent: string;
+  codeChange: string;
+  errCodeFormat: string;
+  errBadCode: string;
+  errCodeExpired: string;
   forgotSent: string;
   resetHeading: string;
   newPassword: string;
@@ -103,6 +114,40 @@ export type ProCopy = {
   asideText: string; // {email} {phone}
   asideCaption: string;
   sendError: string;
+  clientHeading: string;
+  clientFirstName: string;
+  clientLastName: string;
+  clientPhone: string;
+  clientPhoneHint: string;
+  flightLabel: string;
+  flightPlaceholder: string;
+  notesLabel: string;
+  notesPlaceholder: string;
+  errClientName: string;
+  errClientPhone: string;
+  clientRecap: string;
+  flightRecap: string;
+  notesRecap: string;
+  serviceLabel: string;
+  serviceTransfer: string;
+  serviceHourly: string;
+  serviceRow: string;
+  hoursLabel: string;
+  hoursMin: string; // {min}
+  endLabel: string;
+  hourlyRecap: string; // {hours}
+  daysRecap: string; // {days}
+  daysLabel: string;
+  daysMin: string; // {min}
+  toDays: string;
+  toHours: string;
+  otherTitle: string;
+  otherHint: string;
+  otherLabel: string;
+  otherPlaceholder: string;
+  otherError: string;
+  otherRecap: string; // {vehicle}
+  otherQuote: string;
   step1Subtitle: string;
 };
 

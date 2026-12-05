@@ -25,6 +25,14 @@ export type Booking = {
   extraVehicle?: boolean;
   /** Espace Pro (v1.3) : référence de la réservation en cours de modification */
   modif?: string;
+  /** Espace Pro : mise à disposition (tarif horaire) au lieu d'un transfert simple */
+  service?: "hourly";
+  /** Espace Pro : durée de la mise à disposition, en heures (3 à 96) */
+  hours?: number;
+  /** Espace Pro : durée de la mise à disposition en jours (5 et plus, au-delà de 96 h) ; prix sur demande */
+  days?: number;
+  /** Espace Pro : véhicule libre saisi par l'établissement (prix sur demande) */
+  other?: string;
 };
 
 export function formatDate(iso: string) {

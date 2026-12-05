@@ -30,6 +30,15 @@ function MesReservations() {
     });
   }, [user, tab, setUser, p.loadError]);
 
+  // Rafraîchit la liste toutes les 30 s : la confirmation du dispatch apparaît sans recharger la page.
+  useEffect(() => {
+    if (!user) return;
+    const id = setInterval(() => {
+      if (document.visibilityState === "visible") proApi.reservations(tab).then(setList).catch(() => {});
+    }, 30_000);
+    return () => clearInterval(id);
+  }, [user, tab]);
+
   if (!ready) return <div className="container section"><p className="muted">{p.loading}</p></div>;
   if (!user) {
     return (

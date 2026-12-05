@@ -14,6 +14,7 @@
   "vars": {
     "SITE_URL": "https://v2.monacoblackcar.mc",
     "MAIL_FROM": "Monaco Black Car <no-reply@monacoblackcar.mc>",
+    "DISPATCH_EMAIL": "info@monacoblackcar.mc",
     "ALLOWED_ORIGINS": "https://v2.monacoblackcar.mc,https://monacoblackcar.mc,https://www.monacoblackcar.mc,https://mbcapps-pro.monacoblackcar.workers.dev,https://*-mbcapps-pro.monacoblackcar.workers.dev,https://*.monacoblackcar.mc"
   }
 }

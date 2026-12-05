@@ -1,7 +1,8 @@
-import { COOKIE, MIN_PASSWORD, RESET_MINUTES, consumeResetToken, createLimiter, createResetToken, createSession, destroySession, hashPassword, parseCookies, sessionCookie, userFromToken, verifyAgainstDummy, verifyPassword } from "./auth.js";
+import { CODE_MINUTES, COOKIE, MIN_PASSWORD, RESET_MINUTES, consumeResetToken, createLimiter, createLoginChallenge, createResetToken, createSession, destroySession, dropLoginChallenge, hashPassword, newToken, parseCookies, sessionCookie, sha256, userFromToken, verifyAgainstDummy, verifyLoginChallenge, verifyPassword } from "./auth.js";
 import { createAdmin } from "./admin.js";
-import { teamMessage, idOfRef, passwordResetMessage } from "./messages.js";
-import { HttpError, createReservation, getReservation, listForCompany, parseTrip, toApi, updateReservation } from "./reservations.js";
+import { createDispatch } from "./dispatch.js";
+import { teamMessage, idOfRef, passwordResetMessage, dispatchMessage, loginCodeMessage, refOf } from "./messages.js";
+import { HttpError, createReservation, getReservation, listForCompany, parseTrip, setDispatchToken, toApi, updateReservation } from "./reservations.js";
 
 const MAX_BODY = 100_000;
 const escapeRegExp = (value) => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
@@ -41,6 +42,12 @@ const publicUser = (u) => ({
   company: { id: String(u.company_id), name: u.company_name },
 });
 
+/** « camille@hotel.mc » → « c•••••@hotel.mc » : on indique où le code est parti sans exposer l'adresse entière. */
+const maskEmail = (email) => {
+  const [name, domain] = String(email).split("@");
+  return `${name[0] ?? ""}${"•".repeat(Math.max(name.length - 1, 1))}@${domain ?? ""}`;
+};
+
 const json = (status, body, headers = {}) =>
   new Response(body === undefined ? null : JSON.stringify(body), {
     status,
@@ -69,6 +76,10 @@ export function configFrom(env) {
     // E-mails envoyés directement aux clients (réinitialisation de mot de passe) via Resend.
     resendApiKey: env.RESEND_API_KEY ?? "",
     mailFrom: env.MAIL_FROM ?? "",
+    // Adresses (séparées par des virgules) du service Dispatch, alertées à chaque demande de course.
+    dispatchEmails: (env.DISPATCH_EMAIL ?? "").split(",").map((s) => s.trim()).filter(Boolean),
+    // Double authentification par e-mail : active dès que l'envoi d'e-mails est configuré (RESEND_API_KEY, MAIL_FROM), sauf TWO_FACTOR=off.
+    twoFactor: Boolean(env.RESEND_API_KEY && env.MAIL_FROM) && String(env.TWO_FACTOR ?? "").toLowerCase() !== "off",
     // SameSite=None + Secure en production (site et API sur des domaines différents) ; Lax en développement local.
     secureCookies: !env.LOCAL_DEV,
   };
@@ -78,7 +89,25 @@ export function configFrom(env) {
 export function createHandler({ db, notifier, config }) {
   const loginLimiter = createLimiter(db, 5);
   const forgotLimiter = createLimiter(db, 3);
+  const codeLimiter = createLimiter(db, 5);
   const admin = createAdmin({ db, config });
+  const dispatch = createDispatch({ db, notifier });
+
+  /**
+   * Alerte le dispatch par e-mail avec un lien de confirmation en un clic. Sans adresse Dispatch configurée,
+   * ou si l'envoi échoue, l'équipe est prévenue par Formspree comme avant.
+   */
+  async function alertDispatch(kind, reservation, apiOrigin, ctx, replyTo) {
+    const teamNotice = () => notifier.team(teamMessage(kind, reservation), replyTo);
+    if (!config.dispatchEmails.length) {
+      ctx.waitUntil(teamNotice());
+      return;
+    }
+    const token = newToken();
+    await setDispatchToken(db, reservation.id, await sha256(token));
+    const { subject, text, html } = dispatchMessage(kind, reservation, `${apiOrigin}/dispatch/${refOf(reservation.id)}?t=${token}`);
+    ctx.waitUntil((async () => { if (!(await notifier.mail({ to: config.dispatchEmails, subject, text, html }))) await teamNotice(); })());
+  }
 
   async function pro(request, url, path, origin, ctx) {
     // L'API n'accepte les écritures que des sites autorisés (le cookie est envoyé cross-site).
@@ -89,7 +118,6 @@ export function createHandler({ db, notifier, config }) {
       if (!user) throw new HttpError(401, "Non connecté.");
       return user;
     };
-    const notify = (message, replyTo) => ctx.waitUntil(notifier.team(message, replyTo));
 
     if (request.method === "GET" && path === "/pro/me") return json(200, publicUser(requireUser()));
     if (request.method === "GET" && path === "/pro/features") {
@@ -111,6 +139,30 @@ export function createHandler({ db, notifier, config }) {
         throw new HttpError(403, "E-mail ou mot de passe incorrect."); // pas 401 : le site le lirait comme « non connecté »
       }
       await loginLimiter.reset(key);
+      if (config.twoFactor) {
+        // Double authentification : le mot de passe ne suffit pas, un code à 6 chiffres part par e-mail.
+        const codeKey = `code|${row.id}`;
+        if (await codeLimiter.blocked(codeKey)) throw new HttpError(429, "Trop de codes demandés. Réessayez dans quelques minutes.");
+        await codeLimiter.fail(codeKey);
+        const challenge = await createLoginChallenge(db, row.id);
+        const { subject, text, html } = loginCodeMessage(row.first_name, challenge.code, CODE_MINUTES);
+        if (await notifier.mail({ to: row.email, subject, text, html })) {
+          return json(200, { status: "code", challengeId: challenge.id, sentTo: maskEmail(row.email) });
+        }
+        // Le code ne peut pas partir (service d'e-mail en panne) : on ne bloque pas le client, la connexion se fait avec le mot de passe seul.
+        await dropLoginChallenge(db, challenge.id);
+        console.warn(`[auth] code de connexion non envoyé à ${row.email} : connexion par mot de passe seul`);
+      }
+      const session = await createSession(db, row.id);
+      return json(200, { status: "ok", user: publicUser(row) }, { "Set-Cookie": sessionCookie(session.token, session.expires, config.secureCookies) });
+    }
+
+    if (request.method === "POST" && path === "/pro/login/verify") {
+      const { challengeId, code } = await readJson(request);
+      const result = await verifyLoginChallenge(db, challengeId, code);
+      if (result.error === "invalid") throw new HttpError(403, "Code incorrect.");
+      if (result.error) throw new HttpError(400, "Ce code a expiré. Reconnectez-vous pour en recevoir un nouveau.");
+      const row = await db.get("SELECT u.*, c.name AS company_name FROM users u JOIN companies c ON c.id = u.company_id WHERE u.id = ?", result.userId);
       const session = await createSession(db, row.id);
       return json(200, { status: "ok", user: publicUser(row) }, { "Set-Cookie": sessionCookie(session.token, session.expires, config.secureCookies) });
     }
@@ -168,7 +220,7 @@ export function createHandler({ db, notifier, config }) {
     if (request.method === "POST" && path === "/pro/reservations") {
       const u = requireUser();
       const created = await createReservation(db, u, parseTrip(await readJson(request)));
-      notify(teamMessage("created", created), u.email);
+      await alertDispatch("created", created, url.origin, ctx, u.email);
       return json(201, toApi(created));
     }
 
@@ -179,7 +231,7 @@ export function createHandler({ db, notifier, config }) {
       const existing = await getReservation(db, id);
       if (!existing || existing.company_id !== u.company_id) throw new HttpError(404, "Réservation introuvable.");
       const updated = await updateReservation(db, id, parseTrip(await readJson(request)));
-      notify(teamMessage("updated", updated), u.email);
+      await alertDispatch("updated", updated, url.origin, ctx, u.email);
       return json(200, toApi(updated));
     }
 
@@ -202,6 +254,7 @@ export function createHandler({ db, notifier, config }) {
     try {
       if (path === "/health") return json(200, { ok: true });
       if (path === "/admin" || path.startsWith("/admin/")) return await admin(request, url, path);
+      if (path.startsWith("/dispatch/")) return await dispatch(request, url, path, ctx);
       if (request.method === "OPTIONS") {
         return cors(new Response(null, { status: 204, headers: { "Access-Control-Allow-Methods": "GET, POST, PATCH, OPTIONS", "Access-Control-Allow-Headers": "Content-Type", "Access-Control-Max-Age": "600" } }));
       }
@@ -209,7 +262,7 @@ export function createHandler({ db, notifier, config }) {
       return cors(await pro(request, url, path, origin, ctx));
     } catch (err) {
       if (err instanceof HttpError) {
-        if (path.startsWith("/admin")) return new Response(err.message, { status: err.status, headers: { "Content-Type": "text/plain; charset=utf-8" } });
+        if (path.startsWith("/admin") || path.startsWith("/dispatch")) return new Response(err.message, { status: err.status, headers: { "Content-Type": "text/plain; charset=utf-8" } });
         return cors(json(err.status, { message: err.message }));
       }
       console.error(err);

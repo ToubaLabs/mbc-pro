@@ -5,13 +5,17 @@ import { Modal } from "@/components/ui";
 import { useI18n } from "@/i18n/context";
 import { fill } from "@/i18n/format";
 import { formatDateLocale } from "@/i18n/locales";
+import { durationLabel } from "@/lib/pro/duration";
 import { bookingQuery } from "@/lib/query";
 import type { Reservation } from "@/lib/pro/types";
 import { site } from "@/data/site";
 
 /** Lien vers le formulaire du site, prérempli. `modif` = modifier cette réservation au lieu d'en créer une. */
 export const formLink = (r: Reservation, mode: "modif" | "again" | "return") => {
-  const base = { passengers: r.passengers, bags: r.bags, vehicle: r.vehicle, qty: r.qty, extraVehicle: r.extraVan };
+  const base = {
+    passengers: r.passengers, bags: r.bags, vehicle: r.vehicle, qty: r.qty, extraVehicle: r.extraVan,
+    service: r.service === "hourly" ? ("hourly" as const) : undefined, hours: r.hours, days: r.days, other: r.customVehicle ? r.vehicle : undefined,
+  };
   if (mode === "modif") return `/reserver/?${bookingQuery({ ...base, from: r.from, to: r.to, date: r.date, time: r.time, modif: r.ref })}`;
   if (mode === "return") return `/reserver/?${bookingQuery({ ...base, from: r.to, to: r.from })}`;
   return `/reserver/?${bookingQuery({ ...base, from: r.from, to: r.to })}`;
@@ -31,11 +35,11 @@ export function ReservationRow({ r, past, onOpen }: { r: Reservation; past: bool
       <button type="button" className="pro-row__main" onClick={onOpen}>
         <span className="pro-row__date"><strong>{formatDateLocale(r.date, locale)}</strong><span className="muted">{r.time}</span></span>
         <span className="pro-row__trip">
-          <span>{r.from} → {r.to}</span>
-          <span className="caption muted">{fill(p.bookedBy, { ref: r.ref, name: r.bookedBy })}{r.driver ? ` · ${fill(p.driverShort, { name: r.driver.name })}` : ""}</span>
+          <span>{r.service === "hourly" ? `${r.from} · ${durationLabel(p, r)}` : `${r.from} → ${r.to}`}</span>
+          <span className="caption muted">{fill(p.bookedBy, { ref: r.ref, name: r.bookedBy })}{r.client ? ` · ${r.client.firstName} ${r.client.lastName}` : ""}{r.driver ? ` · ${fill(p.driverShort, { name: r.driver.name })}` : ""}</span>
         </span>
         <span className="pro-row__vehicle body-s">{r.qty && r.qty > 1 ? `${r.qty} × ` : ""}{r.vehicle}{r.extraVan ? " + Mercedes Classe V" : ""}</span>
-        <span className="pro-row__price">{r.price} €</span>
+        <span className="pro-row__price">{r.customVehicle || r.price === null ? t.step2.priceOnRequest : `${r.price} €`}</span>
         <Status r={r} />
       </button>
       <div className="pro-row__actions">
@@ -63,13 +67,18 @@ export function ReservationDetail({ r, onClose }: { r: Reservation; onClose: () 
         </button>
       </div>
       <dl className="pro-detail">
-        <div><dt>{p.trip}</dt><dd>{r.from} → {r.to}</dd></div>
+        {r.client && <div><dt>{p.clientRecap}</dt><dd>{r.client.firstName} {r.client.lastName} · {r.client.phone}</dd></div>}
+        {r.service === "hourly"
+          ? <div><dt>{p.serviceRow}</dt><dd>{durationLabel(p, r)} · {r.from}{r.to !== r.from ? ` → ${r.to}` : ""}</dd></div>
+          : <div><dt>{p.trip}</dt><dd>{r.from} → {r.to}</dd></div>}
         <div><dt>{p.date}</dt><dd>{formatDateLocale(r.date, locale)}, {r.time}</dd></div>
+        {r.flight && <div><dt>{p.flightRecap}</dt><dd>{r.flight}</dd></div>}
         <div><dt>{p.passengers}</dt><dd>{fill(p.passengersValue, { n: r.passengers, bags: r.bags })}</dd></div>
         <div><dt>{p.vehicle}</dt><dd>{r.qty && r.qty > 1 ? `${r.qty} × ` : ""}{r.vehicle}{r.extraVan ? " + Mercedes Classe V" : ""}</dd></div>
-        <div><dt>{p.price}</dt><dd>{fill(p.priceValue, { price: r.price })}</dd></div>
+        <div><dt>{p.price}</dt><dd>{r.customVehicle || r.price === null ? p.otherQuote : fill(p.priceValue, { price: r.price })}</dd></div>
         <div><dt>{p.bookedByLabel}</dt><dd>{r.bookedBy}</dd></div>
         <div><dt>{p.driver}</dt><dd>{r.driver ? `${r.driver.name}${r.plate ? ` · ${r.plate}` : ""}` : p.driverPending}</dd></div>
+        {r.notes && <div><dt>{p.notesRecap}</dt><dd>{r.notes}</dd></div>}
       </dl>
       {r.voucherUrl && <a className="btn btn--secondary btn--block" href={r.voucherUrl} target="_blank" rel="noopener noreferrer">{p.voucher}</a>}
       <div className="pro-detail__actions">

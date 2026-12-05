@@ -73,8 +73,51 @@ export async function userFromToken(db, token) {
 
 export const destroySession = async (db, token) => db.run("DELETE FROM sessions WHERE token_hash = ?", await sha256(token));
 
+/** Jeton aléatoire (64 caractères hexadécimaux) pour les liens envoyés par e-mail. */
+export const newToken = () => toHex(crypto.getRandomValues(new Uint8Array(32)));
+
 export const RESET_MINUTES = 60;
 export const MIN_PASSWORD = 10;
+
+export const CODE_MINUTES = 10;
+export const MAX_CODE_ATTEMPTS = 5;
+
+/** Code de connexion à 6 chiffres (double authentification par e-mail). */
+export const newLoginCode = () => String(crypto.getRandomValues(new Uint32Array(1))[0] % 1_000_000).padStart(6, "0");
+
+/** Crée un défi de connexion (remplace le précédent de l'utilisateur) : l'identifiant va au navigateur, le code à l'e-mail. */
+export async function createLoginChallenge(db, userId) {
+  const id = newToken();
+  const code = newLoginCode();
+  await db.run("DELETE FROM login_challenges WHERE user_id = ?", userId);
+  await db.run(
+    "INSERT INTO login_challenges (id, user_id, code_hash, expires_at, attempts) VALUES (?, ?, ?, ?, 0)",
+    id, userId, await sha256(`${id}:${code}`), Date.now() + CODE_MINUTES * 60_000,
+  );
+  return { id, code };
+}
+
+export const dropLoginChallenge = (db, id) => db.run("DELETE FROM login_challenges WHERE id = ?", id);
+
+/**
+ * Vérifie le code d'un défi. Renvoie { userId } si le code est bon (le défi est alors consommé),
+ * { error: "invalid" } si le code est faux, { error: "expired" } si le défi est inconnu, expiré ou épuisé (5 essais).
+ */
+export async function verifyLoginChallenge(db, id, code) {
+  if (typeof id !== "string" || typeof code !== "string") return { error: "expired" };
+  const row = await db.get("SELECT user_id, code_hash, expires_at, attempts FROM login_challenges WHERE id = ?", id);
+  if (!row) return { error: "expired" };
+  if (row.expires_at < Date.now() || row.attempts >= MAX_CODE_ATTEMPTS) {
+    await dropLoginChallenge(db, id);
+    return { error: "expired" };
+  }
+  if (!safeEqual(await sha256(`${id}:${code.trim()}`), row.code_hash)) {
+    await db.run("UPDATE login_challenges SET attempts = attempts + 1 WHERE id = ?", id);
+    return { error: "invalid" };
+  }
+  // La suppression décide : un même code ne peut ouvrir qu'une session.
+  return (await dropLoginChallenge(db, id)).changes === 1 ? { userId: row.user_id } : { error: "expired" };
+}
 
 /** Crée un jeton de réinitialisation à usage unique (remplace le précédent de l'utilisateur). */
 export async function createResetToken(db, userId) {
