@@ -24,10 +24,13 @@ const ctx = { waitUntil: (p) => void pending.push(p) };
 const settle = () => Promise.all(pending.splice(0));
 
 const future = new Date(Date.now() + 7 * 86_400_000).toISOString().slice(0, 10);
-const trip = { from: "Aéroport Nice Côte d'Azur", to: "Monaco", date: future, time: "10:00", passengers: 2, bags: 2, vehicle: "Mercedes Classe S", price: 1 };
+const trip = {
+  from: "Aéroport Nice Côte d'Azur", to: "Monaco", date: future, time: "10:00", passengers: 2, bags: 2, vehicle: "Mercedes Classe S", price: 1,
+  client: { firstName: "Alice", lastName: "Martin", phone: "+33 6 12 34 56 78" }, flight: "AF7652", notes: "Accueil avec pancarte",
+};
 
-const call = async (path, { method = "GET", body, cookie, origin = ORIGIN, headers = {} } = {}) => {
-  const res = await handler(
+const call = async (path, { method = "GET", body, cookie, origin = ORIGIN, headers = {}, h = handler } = {}) => {
+  const res = await h(
     new Request(BASE + path, {
       method,
       headers: { ...(body ? { "Content-Type": "application/json" } : {}), ...(cookie ? { Cookie: cookie } : {}), ...(origin ? { Origin: origin } : {}), ...headers },
@@ -194,6 +197,26 @@ describe("réservations", () => {
     assert.equal((await post({ vehicle: "Tracteur" })).status, 422);
     assert.equal((await post({ time: "25:00" })).status, 400);
   });
+  it("enregistre les informations du client et refuse un client incomplet ou un téléphone sans indicatif", async () => {
+    // Établissement dédié, pour ne pas fausser les décomptes des autres tests.
+    const company = (await db.run("INSERT INTO companies (name) VALUES ('Hôtel Z')")).lastId;
+    await db.run(
+      "INSERT INTO users (company_id, first_name, last_name, email, phone, role, password_hash, created_at) VALUES (?, 'Zed', 'Test', 'zed@hotel-z.mc', '+377 1', 'membre', ?, ?)",
+      company, await hashPassword("motdepasse"), new Date().toISOString(),
+    );
+    const cookieZ = (await login("zed@hotel-z.mc")).cookie;
+    const post = (patch) => call("/pro/reservations", { method: "POST", cookie: cookieZ, body: { ...trip, ...patch } });
+    const created = await post({ client: { firstName: "Léa", lastName: "Durand", phone: "0033 6 12 34 56 78" } });
+    assert.equal(created.status, 201);
+    assert.deepEqual(created.data.client, { firstName: "Léa", lastName: "Durand", phone: "+33612345678" });
+    assert.equal(created.data.flight, "AF7652");
+    assert.equal(created.data.notes, "Accueil avec pancarte");
+    assert.equal((await post({ client: undefined })).status, 400);
+    assert.equal((await post({ client: { firstName: "", lastName: "Durand", phone: "+33612345678" } })).status, 400);
+    assert.equal((await post({ client: { firstName: "Léa", lastName: "Durand", phone: "06 12 34 56 78" } })).status, 400);
+    assert.equal((await post({ notes: "x".repeat(501) })).status, 400);
+    assert.ok((await post({ flight: undefined, notes: undefined })).data.flight === undefined);
+  });
   it("exige une connexion et une origine autorisée", async () => {
     assert.equal((await call("/pro/reservations", { method: "POST", body: trip })).status, 401);
     assert.equal((await call("/pro/reservations", { method: "POST", cookie: cookieA, body: trip, origin: "https://evil.example" })).status, 403);
@@ -258,6 +281,188 @@ describe("réservations", () => {
     assert.equal(updated.data.extraVan, false);
     const invalid = await call("/pro/reservations", { method: "POST", cookie: cookieA, body: { ...trip, extraVan: true, qty: 2 } });
     assert.equal(invalid.status, 400);
+  });
+});
+
+describe("dispatch", () => {
+  const dispatchHandler = createHandler({
+    db,
+    notifier: { team: async (m) => void sent.push(m), mail: async (m) => (mailOk ? (mails.push(m), true) : false) },
+    config: { ...configFrom({ ALLOWED_ORIGINS: ORIGIN, ADMIN_PASSWORD: "secret-admin", DISPATCH_EMAIL: "dispatch@mbc.mc, dispatch2@mbc.mc" }), secureCookies: false },
+  });
+  let cookie;
+  before(async () => { cookie = (await login("camille@hotel-a.mc")).cookie; });
+
+  const book = async (path = "/pro/reservations", method = "POST") => {
+    mails.length = 0;
+    sent.length = 0;
+    const r = await call(path, { method, cookie, body: trip, h: dispatchHandler });
+    await settle();
+    return r.data;
+  };
+  const linkOf = (mail) => /(https:\/\/api\.test\/dispatch\/\S+)/.exec(mail.text)[1];
+  const open = (link, init) => dispatchHandler(new Request(link, init), ctx);
+  const confirm = (link, fields = "") =>
+    open(link.split("?")[0] + "/confirm", { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body: `t=${new URL(link).searchParams.get("t")}&${fields}` });
+
+  it("alerte les adresses du dispatch avec un lien de confirmation, sans passer par Formspree", async () => {
+    await book();
+    assert.equal(mails.length, 1);
+    assert.deepEqual(mails[0].to, ["dispatch@mbc.mc", "dispatch2@mbc.mc"]);
+    assert.match(mails[0].subject, /Nouvelle course MBC-\d+ — Hôtel A/);
+    assert.match(mails[0].text, /Client : Alice Martin, \+33612345678/);
+    assert.match(mails[0].text, /Vol \/ train : AF7652/);
+    assert.match(mails[0].text, /Instructions : Accueil avec pancarte/);
+    assert.match(linkOf(mails[0]), /\/dispatch\/MBC-\d+\?t=[0-9a-f]{64}$/);
+    assert.equal(sent.length, 0);
+  });
+  it("n'agit qu'au clic sur le bouton : ouvrir le lien ne confirme rien", async () => {
+    const r = await book();
+    const link = linkOf(mails[0]);
+    const page = await open(link);
+    assert.equal(page.status, 200);
+    assert.match(await page.text(), /Confirmer la course/);
+    assert.equal((await call("/pro/reservations?scope=upcoming", { cookie })).data.find((x) => x.ref === r.ref).status, "en_attente");
+  });
+  it("confirme et attribue en un clic, prévient l'établissement, et le lien ne sert qu'une fois", async () => {
+    const r = await book();
+    const link = linkOf(mails[0]);
+    mails.length = 0;
+    const ok = await confirm(link, "driver=Marc+B.&plate=DS-428-MC");
+    assert.equal(ok.status, 200);
+    await settle();
+    const mine = (await call("/pro/reservations?scope=upcoming", { cookie })).data.find((x) => x.ref === r.ref);
+    assert.equal(mine.status, "confirmee");
+    assert.equal(mine.driver.name, "Marc B.");
+    assert.equal(mine.plate, "DS-428-MC");
+    assert.equal(mails.length, 1);
+    assert.equal(mails[0].to, "camille@hotel-a.mc");
+    assert.match(mails[0].text, /confirmée/);
+    assert.equal((await confirm(link)).status, 410);
+    assert.equal((await open(link)).status, 410);
+  });
+  it("refuse un jeton incorrect et invalide le lien après une modification", async () => {
+    const r = await book();
+    const link = linkOf(mails[0]);
+    assert.equal((await confirm(link.replace(/t=.+$/, `t=${"0".repeat(64)}`))).status, 410);
+    await book(`/pro/reservations/${r.ref}`, "PATCH");
+    assert.equal((await open(link)).status, 410);
+    assert.equal((await open(linkOf(mails[0]))).status, 200);
+  });
+  it("prévient l'équipe par Formspree quand l'e-mail du dispatch ne peut pas partir", async () => {
+    mailOk = false;
+    await book();
+    mailOk = true;
+    assert.match(sent.at(-1).subject, /Nouvelle demande Pro/);
+  });
+});
+
+describe("mise à disposition et véhicule libre", () => {
+  let cookie;
+  before(async () => {
+    const company = (await db.run("INSERT INTO companies (name) VALUES ('Hôtel Y')")).lastId;
+    await db.run(
+      "INSERT INTO users (company_id, first_name, last_name, email, phone, role, password_hash, created_at) VALUES (?, 'Yan', 'Test', 'yan@hotel-y.mc', '+377 1', 'membre', ?, ?)",
+      company, await hashPassword("motdepasse"), new Date().toISOString(),
+    );
+    cookie = (await login("yan@hotel-y.mc")).cookie;
+  });
+  const post = (patch) => call("/pro/reservations", { method: "POST", cookie, body: { ...trip, ...patch } });
+
+  it("calcule la mise à disposition au tarif horaire, lieu de fin facultatif", async () => {
+    const r = await post({ service: "hourly", hours: 4, to: "" });
+    assert.equal(r.status, 201);
+    assert.equal(r.data.service, "hourly");
+    assert.equal(r.data.hours, 4);
+    assert.equal(r.data.price, 520);
+    assert.equal(r.data.to, r.data.from);
+    assert.equal((await post({ service: "hourly", hours: 4, extraVan: true })).data.price, 1000);
+    assert.equal((await post({ service: "hourly", hours: 15 })).data.price, 1950);
+  });
+  it("refuse une durée hors limites ou manquante", async () => {
+    assert.equal((await post({ service: "hourly", hours: 2 })).status, 400);
+    assert.equal((await post({ service: "hourly", hours: 97 })).status, 400);
+    assert.equal((await post({ service: "hourly" })).status, 400);
+    assert.equal((await post({ service: "nimporte" })).status, 400);
+    assert.equal((await post({ service: "hourly", days: 4 })).status, 400);
+    assert.equal((await post({ service: "hourly", days: 5, hours: 10 })).status, 400);
+  });
+  it("compte en jours au-delà de 96 h : prix sur demande", async () => {
+    assert.equal((await post({ service: "hourly", hours: 96 })).data.price, 12480);
+    const r = await post({ service: "hourly", days: 6 });
+    assert.equal(r.status, 201);
+    assert.equal(r.data.days, 6);
+    assert.equal(r.data.hours, undefined);
+    assert.equal(r.data.price, null);
+    assert.match((await call("/admin", { origin: null, headers: basic })).data, /Mise à disposition 6 jours/);
+  });
+  it("enregistre un véhicule libre sans prix en ligne, et le signale à l'équipe", async () => {
+    mails.length = 0;
+    const r = await post({ customVehicle: "Ineos Grenadier", vehicle: undefined });
+    assert.equal(r.status, 201);
+    assert.equal(r.data.vehicle, "Ineos Grenadier");
+    assert.equal(r.data.customVehicle, true);
+    assert.equal(r.data.price, null);
+    assert.equal((await post({ customVehicle: "Sprinter", extraVan: true })).status, 400);
+    assert.match((await call("/admin", { origin: null, headers: basic })).data, /Ineos Grenadier.*prix sur demande/s);
+  });
+});
+
+describe("double authentification par e-mail", () => {
+  const twoFactorHandler = createHandler({
+    db,
+    notifier: { team: async () => {}, mail: async (m) => (mailOk ? (mails.push(m), true) : false) },
+    config: { ...configFrom({ ALLOWED_ORIGINS: ORIGIN, ADMIN_PASSWORD: "secret-admin", RESEND_API_KEY: "re_test", MAIL_FROM: "MBC <no-reply@mbc.mc>" }), secureCookies: false },
+  });
+  const start = async (email = "jean@hotel-a.mc") => {
+    mails.length = 0;
+    return call("/pro/login", { method: "POST", body: { email, password: "motdepasse" }, h: twoFactorHandler });
+  };
+  const verify = (challengeId, code) => call("/pro/login/verify", { method: "POST", body: { challengeId, code }, h: twoFactorHandler });
+  const codeOf = () => /\b(\d{6})\b/.exec(mails[0].text)[1];
+
+  it("n'ouvre pas de session avec le mot de passe seul : un code part par e-mail", async () => {
+    const r = await start();
+    assert.equal(r.status, 200);
+    assert.equal(r.data.status, "code");
+    assert.equal(r.res.headers.get("set-cookie"), null);
+    assert.equal(r.data.sentTo, "j•••@hotel-a.mc");
+    assert.equal(mails.length, 1);
+    assert.equal(mails[0].to, "jean@hotel-a.mc");
+    assert.match(codeOf(), /^\d{6}$/);
+  });
+  it("ouvre la session avec le bon code, une seule fois", async () => {
+    const r = await start();
+    const code = codeOf();
+    const ok = await verify(r.data.challengeId, code);
+    assert.equal(ok.status, 200);
+    assert.equal(ok.data.user.email, "jean@hotel-a.mc");
+    assert.match(ok.res.headers.get("set-cookie"), /HttpOnly/);
+    assert.equal((await verify(r.data.challengeId, code)).status, 400);
+  });
+  it("refuse un mauvais code, puis bloque le défi après 5 essais même avec le bon code", async () => {
+    const r = await start();
+    const code = codeOf();
+    const wrong = code === "000000" ? "111111" : "000000";
+    assert.equal((await verify(r.data.challengeId, wrong)).status, 403);
+    for (let i = 0; i < 4; i++) await verify(r.data.challengeId, wrong);
+    assert.equal((await verify(r.data.challengeId, code)).status, 400);
+  });
+  it("refuse un code expiré ou un défi inconnu", async () => {
+    const r = await start();
+    const code = codeOf();
+    await db.run("UPDATE login_challenges SET expires_at = ?", Date.now() - 1);
+    assert.equal((await verify(r.data.challengeId, code)).status, 400);
+    assert.equal((await verify("0".repeat(64), "123456")).status, 400);
+  });
+  it("se connecte avec le mot de passe seul si le code ne peut pas être envoyé", async () => {
+    mailOk = false;
+    const r = await start("bob@hotel-b.mc");
+    mailOk = true;
+    assert.equal(r.status, 200);
+    assert.equal(r.data.status, "ok");
+    assert.match(r.res.headers.get("set-cookie"), /HttpOnly/);
+    assert.equal((await db.get("SELECT COUNT(*) AS n FROM login_challenges WHERE user_id = (SELECT id FROM users WHERE email = 'bob@hotel-b.mc')")).n, 0);
   });
 });
 

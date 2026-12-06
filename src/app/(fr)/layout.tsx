@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Header from "@/components/Header";
+import BreadcrumbData from "@/components/BreadcrumbData";
 import Footer from "@/components/Footer";
 import WhatsAppFab from "@/components/WhatsAppButton";
 import CookieBanner from "@/components/CookieBanner";
@@ -23,6 +24,7 @@ export default function FrLayout({ children }: { children: React.ReactNode }) {
   return (
     <LocaleProvider locale="fr" dict={dictionaries.fr}>
       <Header />
+      <BreadcrumbData />
       <main>
         <ProBanner />
         {children}

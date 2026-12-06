@@ -72,7 +72,7 @@ export default function Home() {
           </div>
           <figure style={{ margin: "24px 0 0" }}>
             <div className="card service-row">
-              <Media src="/images/vehicules/rolls-royce-cullinan.jpg" alt="Rolls-Royce Cullinan" ratio="16/10" />
+              <Media src="/images/vehicules/rolls-royce-cullinan-mbc.jpg" alt="Rolls-Royce Cullinan" ratio="16/10" />
               <div className="stack" style={{ gap: 14 }}>
                 <h3 className="display-s">{t.home.prestigeVehicle}</h3>
                 <span className="price">{t.step2.priceOnRequest}</span>
@@ -80,11 +80,6 @@ export default function Home() {
                 <Link href="/contact/" className="btn btn--primary btn--sm" style={{ justifySelf: "start" }}>{t.step2.requestQuote}</Link>
               </div>
             </div>
-            <figcaption className="caption muted" style={{ marginTop: 8 }}>
-              © <a href="https://commons.wikimedia.org/wiki/File:Rolls-Royce_Cullinan_001.jpg" target="_blank" rel="noopener noreferrer">Jengtingchen</a>
-              {" · "}<a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener noreferrer">CC BY-SA 4.0</a>
-              {" · "}{t.home.prestigeImageChanges}
-            </figcaption>
           </figure>
         </div>
       </section>

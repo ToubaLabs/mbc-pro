@@ -1,6 +1,6 @@
 // Espace Pro (v1.3) — MODE DÉMO, utilisé seulement si site.proApi.baseUrl est vide.
-// Permet de tester tout le parcours sans API : n'importe quel e-mail et n'importe quel mot de passe
-// (comme l'API réelle, sans code de vérification). Les données restent dans l'onglet (sessionStorage).
+// Permet de tester tout le parcours sans API : n'importe quel e-mail et n'importe quel mot de passe,
+// puis n'importe quel code à 6 chiffres (comme la double authentification de l'API). Les données restent dans l'onglet (sessionStorage).
 import { ApiError, type LoginResult, type NewReservation, type ProUser, type Reservation } from "./types";
 
 const KEY = "mbc-pro-demo";
@@ -22,9 +22,12 @@ const wait = <T,>(v: T) => new Promise<T>((r) => setTimeout(() => r(v), 400));
 
 export const me = async () => wait(load().logged ? user : null);
 export const login = async (email: string, password: string): Promise<LoginResult> => {
-  if (!email.includes("@") || !password) throw new ApiError("E-mail ou mot de passe incorrect.");
-  const s = load(); s.logged = true; save(s);
-  return wait({ status: "ok", user });
+  if (!email.includes("@") || !password) throw new ApiError("E-mail ou mot de passe incorrect.", 403);
+  return wait({ status: "code", challengeId: "demo", sentTo: email });
+};
+export const verify = async (_: string, code: string) => {
+  if (!/^\d{6}$/.test(code)) throw new ApiError("Code incorrect.", 403);
+  const s = load(); s.logged = true; save(s); return wait(user);
 };
 export const logout = async () => { const s = load(); s.logged = false; save(s); };
 export const reservations = async (scope: "upcoming" | "past") => {
@@ -34,11 +37,11 @@ export const reservations = async (scope: "upcoming" | "past") => {
 };
 export const create = async (r: NewReservation) => {
   const s = load();
-  const res: Reservation = { ...r, id: String(Date.now()), ref: `MBC-${25000 + s.list.length}`, status: "en_attente", bookedBy: `${user.firstName} ${user.lastName[0]}.`, createdAt: new Date().toISOString() };
+  const res: Reservation = { ...r, price: r.price ?? null, customVehicle: Boolean(r.customVehicle), id: String(Date.now()), ref: `MBC-${25000 + s.list.length}`, status: "en_attente", bookedBy: `${user.firstName} ${user.lastName[0]}.`, createdAt: new Date().toISOString() };
   s.list.push(res); save(s); return wait(res);
 };
 export const update = async (ref: string, r: NewReservation) => {
   const s = load(); const i = s.list.findIndex((x) => x.ref === ref);
   if (i < 0) throw new ApiError("Réservation introuvable.");
-  s.list[i] = { ...s.list[i], ...r, status: "en_attente" }; save(s); return wait(s.list[i]);
+  s.list[i] = { ...s.list[i], ...r, price: r.price ?? null, customVehicle: Boolean(r.customVehicle), status: "en_attente" }; save(s); return wait(s.list[i]);
 };

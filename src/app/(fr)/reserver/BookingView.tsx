@@ -5,12 +5,14 @@ import { useSearchParams } from "next/navigation";
 import TripForm from "@/components/TripForm";
 import { Progress } from "@/components/ui";
 import { WhatsAppIcon } from "@/components/WhatsAppButton";
+import { useBooking } from "@/lib/booking";
 import { whatsappLink } from "@/lib/whatsapp";
 import { useI18n } from "@/i18n/context";
 import { usePro } from "@/lib/pro/session"; // Espace Pro (v1.3)
 
 function Step1() {
-  const p = useSearchParams();
+  const [b] = useBooking();
+  const search = useSearchParams().toString();
   const { t } = useI18n();
   const { user } = usePro();
   return (
@@ -19,21 +21,27 @@ function Step1() {
         <Progress step={1} />
         <h1 className="display-l">{t.step1.title}</h1>
         <p className="muted" style={{ margin: 0 }}>
-          {user ? "Le prix fixe s'affiche à l'étape suivante. La course est facturée sur le compte de l'établissement." : t.step1.subtitle}
+          {user ? t.pro.step1Subtitle : t.step1.subtitle}
         </p>
         <TripForm
+          key={search}
           initial={{
-            from: p.get("from") ?? "",
-            to: p.get("to") ?? "",
-            date: p.get("date") ?? "",
-            time: p.get("time") ?? "",
-            passengers: Number(p.get("pax") ?? 2),
-            bags: Number(p.get("bags") ?? 2),
-            vehicle: p.get("vehicle") ?? undefined,
-            qty: p.get("qty") ? Number(p.get("qty")) : undefined,
-            // Espace Pro (v1.3) : réservation en cours de modification (depuis « Mes réservations »)
-            modif: p.get("modif") ?? undefined,
-            extraVehicle: p.get("extraVehicle") === "true" || undefined,
+            from: b.from,
+            // Mise à disposition : sans lieu de fin, la course se termine au lieu de départ (champ laissé vide).
+            to: b.service === "hourly" && b.to === b.from ? "" : b.to,
+            date: b.date,
+            time: b.time,
+            passengers: b.passengers,
+            bags: b.bags,
+            vehicle: b.vehicle,
+            qty: b.qty,
+            extraVehicle: b.extraVehicle,
+            // Espace Pro (v1.3) : modification d'une course, mise à disposition, véhicule libre
+            modif: b.modif,
+            service: b.service,
+            hours: b.hours,
+            days: b.days,
+            other: b.other,
           }}
         />
       </div>

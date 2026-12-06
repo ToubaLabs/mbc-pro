@@ -47,12 +47,14 @@ npm test                                        # tests (SQLite en mémoire, san
 | `FORMSPREE_ENDPOINT` | `vars` | Formulaire Formspree qui reçoit les e-mails à l'équipe | celui de la page Contact |
 | `RESEND_API_KEY` | secret | Clé API [Resend](https://resend.com) pour envoyer le lien de réinitialisation de mot de passe aux clients. Sans elle, l'équipe est prévenue par Formspree et génère le mot de passe dans `/admin`. | — |
 | `MAIL_FROM` | `vars` | Expéditeur de ces e-mails (domaine vérifié chez Resend) | `Monaco Black Car <no-reply@monacoblackcar.mc>` (`wrangler.jsonc`) |
+| `TWO_FACTOR` | `vars` | `off` désactive la double authentification par e-mail. Sans cette variable, elle est **active dès que `RESEND_API_KEY` et `MAIL_FROM` sont définis** (sans service d'e-mail, la connexion reste mot de passe seul). | — |
+| `DISPATCH_EMAIL` | `vars` | Adresse(s) du service Dispatch, séparées par des virgules : alertée à chaque demande de course, avec un lien de confirmation en un clic. Fixée à `info@monacoblackcar.mc` (adresse de contact du site, supposée identique à celle qui reçoit les e-mails Formspree) dans `wrangler.jsonc` : à corriger si le dispatch utilise une autre boîte. Sans elle, ou si l'envoi échoue, l'équipe est prévenue par Formspree. | — |
 
 ### Activer l'envoi d'e-mails (mot de passe oublié)
 
 1. Créer un compte Resend (offre gratuite), puis **Domains → Add domain** `monacoblackcar.mc` et ajouter chez l'hébergeur DNS les enregistrements SPF/DKIM demandés ; attendre « Verified ».
 2. Créer une clé API (droit « Sending access ») et la poser : `npx wrangler secret put RESEND_API_KEY` (depuis `server/`).
-3. Appliquer la migration `0003_password_resets.sql` (`npm run db:migrate`) puis déployer l'API (`npm run deploy`).
+3. Appliquer les migrations `0003` à `0008` (`npm run db:migrate`) puis déployer l'API (`npm run deploy`), **avant** le site : le site envoie désormais les informations du client, que l'API exige, et gère le code de double authentification.
 
 ## Routes
 
@@ -62,14 +64,17 @@ Le site (`src/lib/pro/api.ts`) appelle uniquement ces routes. La session est un 
 |---|---|---|---|
 | GET | `/pro/me` | — | utilisateur (`ProUser`), ou `401` |
 | GET | `/pro/features` | — | fonctionnalités de l'API : `{ extraVan: true }` |
-| POST | `/pro/login` | `{ email, password }` | `{ status: "ok", user }` + cookie. Mauvais identifiants : `403` (jamais `401`, le site le lirait comme « non connecté ») ; 5 échecs par quart d'heure : `429` |
+| POST | `/pro/login` | `{ email, password }` | Double authentification active : `{ status: "code", challengeId, sentTo }` (code à 6 chiffres envoyé par e-mail, valable 10 min, 5 codes par quart d'heure) et **aucun cookie** ; sinon `{ status: "ok", user }` + cookie. Mauvais identifiants : `403` (jamais `401`, le site le lirait comme « non connecté ») ; 5 échecs par quart d'heure : `429`. Si le code ne peut pas être envoyé (service d'e-mail en panne), la connexion se fait avec le mot de passe seul (`{ status: "ok", … }`) |
+| POST | `/pro/login/verify` | `{ challengeId, code }` | `{ status: "ok", user }` + cookie. Code faux : `403` ; code expiré, inconnu ou 5 essais épuisés : `400`. Le code ne sert qu'une fois |
 | POST | `/pro/password/forgot` | `{ email }` | `204` toujours, même si l'adresse est inconnue. Si le compte existe, un e-mail avec un lien `…/connexion/?reset=<jeton>` part au client (3 demandes par quart d'heure et par adresse) |
 | POST | `/pro/password/reset` | `{ token, password }` | `204`, nouveau mot de passe (10 caractères minimum) ; `400` si le lien est invalide, expiré (1 h) ou déjà utilisé. Les sessions ouvertes sont fermées |
 | POST | `/pro/logout` | — | `204` |
 | GET | `/pro/reservations?scope=upcoming\|past` | — | liste (à venir : date croissante ; passées : décroissante) |
-| POST | `/pro/reservations` | `{ from, to, date, time, passengers, bags, vehicle, qty?, extraVan? }` | réservation `en_attente` (`201`) ; `extraVan: true` ajoute un Mercedes Classe V à son tarif pour le trajet |
+| POST | `/pro/reservations` | `{ from, to, date, time, passengers, bags, vehicle, qty?, extraVan?, service?, hours?, customVehicle?, client: { firstName, lastName, phone }, flight?, notes? }` | réservation `en_attente` (`201`) ; `extraVan: true` ajoute un Mercedes Classe V à son tarif pour le trajet. `service: "hourly"` + `hours` (3 à 96) = mise à disposition au tarif horaire du véhicule × durée, ou `days` (5 et plus, au-delà de 96 h) = durée en jours, **prix sur demande** (`to` facultatif, par défaut le lieu de départ). `customVehicle` (80 caractères max) = véhicule libre : pas de tarif en ligne, la course est « sur demande » (`price: null` dans les réponses). `client` est obligatoire (téléphone avec indicatif pays, enregistré au format `+33612345678`) ; `flight` (40 caractères max) = vol ou train ; `notes` (500 max) = instructions pour le chauffeur |
 | PATCH | `/pro/reservations/:ref` | idem | réservation repassée en `en_attente` ; refusé (`409`) si `terminee` ou `annulee` |
 | GET | `/health` | — | `{ "ok": true }` |
+| GET | `/dispatch/MBC-25001?t=<jeton>` | — | Page de confirmation du dispatch (lien de l'e-mail d'alerte) : détail de la course, chauffeur et plaque facultatifs, bouton « Confirmer la course ». N'agit pas à l'ouverture (les aperçus de messagerie ouvrent les liens). `410` si le lien n'est plus valable |
+| POST | `/dispatch/MBC-25001/confirm` | formulaire `t`, `driver`, `plate` | Course « confirmée » et attribuée ; e-mail de confirmation envoyé à l'utilisateur qui l'a réservée. Le jeton est à usage unique et invalidé par toute modification de la course |
 
 Statuts : `en_attente` → (validation dans `/admin`) → `confirmee` → `terminee`, ou `annulee`. Types exacts : `src/lib/pro/types.ts`.
 
@@ -79,12 +84,13 @@ Le site n'a pas d'API WhatsApp : l'API utilise Formspree (e-mails à l'équipe) 
 
 | Événement | Ce qui se passe |
 |---|---|
-| Demande créée ou modifiée | E-mail à l'équipe (Formspree). La course passe « en attente ». |
+| Demande créée ou modifiée | La course passe « en attente ». Si `DISPATCH_EMAIL` est défini, le dispatch reçoit un e-mail (Resend) avec le détail et un lien **Confirmer la course** ; sinon, ou si l'envoi échoue, e-mail à l'équipe (Formspree). |
+| Confirmation par le dispatch (lien de l'e-mail) | La course devient « confirmée » avec chauffeur et plaque si saisis ; l'établissement reçoit automatiquement un e-mail de confirmation et voit le statut changer sur « Mes réservations » (actualisation toutes les 30 s). Si l'e-mail ne part pas, la course reste dans « Confirmations à envoyer » de `/admin`. |
 | Validation (page `/admin`) | La course devient « confirmée ». Elle apparaît dans « Confirmations à envoyer » avec deux boutons : **WhatsApp** (lien `wa.me` vers le numéro du client) et **E-mail** (`mailto:`), messages déjà rédigés. L'équipe envoie depuis son téléphone **+33 6 49 83 14 34**, puis clique « Marquer comme envoyé ». |
 | Annulation (page `/admin`) | Même principe avec le message d'annulation (gratuite jusqu'à 24 h avant). |
 | Mot de passe oublié | E-mail automatique au client (Resend) avec un lien valable 1 h, à usage unique, pour choisir un nouveau mot de passe. Si Resend n'est pas configuré ou échoue, l'équipe reçoit un e-mail (Formspree) et génère un mot de passe dans `/admin`. |
 
-**Pas de code de vérification par e-mail** à la connexion. Resend est déjà branché pour la réinitialisation de mot de passe ; pour envoyer aussi les confirmations de course par e-mail et WhatsApp (WhatsApp Business), il restera à adapter `notify.js` et `messages.js`.
+**Pas de WhatsApp automatique.** Resend est déjà branché pour la double authentification, la réinitialisation de mot de passe et les alertes dispatch ; pour envoyer aussi par WhatsApp (WhatsApp Business), il restera à adapter `notify.js` et `messages.js`.
 
 ## Fichiers
 
@@ -95,5 +101,6 @@ Le site n'a pas d'API WhatsApp : l'API utilise Formspree (e-mails à l'équipe) 
 - `auth.js` : mots de passe (PBKDF2), sessions, limiteur.
 - `notify.js`, `messages.js` : e-mail à l'équipe (Formspree), e-mail client (Resend), textes des messages.
 - `db.js` : accès D1 ; `memory-db.js` : SQLite en mémoire pour les tests.
-- `migrations/0001_init.sql` : schéma ; `0002_extra_van.sql`, `0003_password_resets.sql` : évolutions.
+- `migrations/0001_init.sql` : schéma ; `0002_extra_van.sql`, `0003_password_resets.sql`, `0004_dispatch.sql`, `0005_client_info.sql`, `0006_hourly_custom_vehicle.sql`, `0007_login_challenges.sql`, `0008_days.sql` : évolutions.
+- `dispatch.js` : confirmation en un clic par le dispatch.
 - `app.test.js` : tests.

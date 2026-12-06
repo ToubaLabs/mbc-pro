@@ -2,7 +2,7 @@ import { createLimiter, hashPassword, safeEqual, sha256, temporaryPassword } fro
 import { clientMessage, mailtoUrl, refOf, idOfRef, whatsappUrl } from "./messages.js";
 import { HttpError, getReservation, listByStatus, listToNotify, markNotified, setStatus } from "./reservations.js";
 
-const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+export const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 
 const CSS = `
   body{font:15px/1.5 system-ui,sans-serif;margin:0;background:#f6f4ef;color:#1a1a1a}
@@ -16,13 +16,14 @@ const CSS = `
   .ghost{background:#fff;color:#1a1a1a}.wa{background:#1f9d55;border-color:#1f9d55}
   code{background:#eee;padding:2px 6px;border-radius:4px;font-size:16px}`;
 
-const page = (title, body) =>
+export const page = (title, body) =>
   `<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="robots" content="noindex,nofollow"><title>${esc(title)}</title><style>${CSS}</style></head><body><main>${body}</main></body></html>`;
+<meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer"><title>${esc(title)}</title><style>${CSS}</style></head><body><main>${body}</main></body></html>`;
 
-const trip = (r) =>
-  `<strong>${esc(refOf(r.id))}</strong> · ${esc(r.company_name)}<br>${esc(r.from_addr)} → ${esc(r.to_addr)}<br>
-   ${esc(r.date)} à ${esc(r.time)} · ${r.passengers} passager(s), ${r.bags} bagage(s) · ${r.qty > 1 ? `${r.qty} × ` : ""}${esc(r.vehicle)}${r.extra_van ? " + Mercedes Classe V" : ""} · ${r.price} €<br>
+export const trip = (r) =>
+  `<strong>${esc(refOf(r.id))}</strong> · ${esc(r.company_name)}<br>${r.service === "hourly" ? `Mise à disposition ${r.days ? `${r.days} jours` : `${r.hours} h`} · ${esc(r.from_addr)}${r.to_addr !== r.from_addr ? ` (fin : ${esc(r.to_addr)})` : ""}` : `${esc(r.from_addr)} → ${esc(r.to_addr)}`}<br>
+   ${esc(r.date)} à ${esc(r.time)} · ${r.passengers} passager(s), ${r.bags} bagage(s) · ${r.qty > 1 ? `${r.qty} × ` : ""}${esc(r.vehicle)}${r.extra_van ? " + Mercedes Classe V" : ""} · ${r.custom_vehicle ? "<strong>véhicule libre, prix sur demande</strong>" : r.days ? "<strong>prix sur demande</strong>" : `${r.price} €`}<br>
+   ${r.client_last_name ? `Client : <strong>${esc(r.client_first_name)} ${esc(r.client_last_name)}</strong> · ${esc(r.client_phone)}<br>` : ""}${r.flight ? `Vol / train : ${esc(r.flight)}<br>` : ""}${r.notes ? `Instructions : ${esc(r.notes)}<br>` : ""}
    <span class="muted">Réservé par ${esc(r.first_name)} ${esc(r.last_name)} · ${esc(r.email)} · ${esc(r.phone)}</span>`;
 
 const post = (action, label, fields = "", cls = "") => `<form method="post" action="${action}">${fields}<button class="${cls}">${label}</button></form>`;

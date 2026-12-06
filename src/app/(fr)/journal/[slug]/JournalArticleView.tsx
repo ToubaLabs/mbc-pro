@@ -2,13 +2,30 @@ import Link from "@/i18n/LocalizedLink";
 import type { Article } from "@/data/content";
 import { articles } from "@/data/content";
 import { ArticleCard, ArticleImage } from "@/components/ui";
+import JsonLd from "@/components/JsonLd";
+import { site } from "@/data/site";
 import { getDictionary } from "@/i18n/dictionaries";
-import type { Locale } from "@/i18n/locales";
+import { localeHref, type Locale } from "@/i18n/locales";
+import { absoluteUrl } from "@/lib/seo";
 
 export default function JournalArticleView({ a, locale }: { a: Article; locale: Locale }) {
   const t = getDictionary(locale).journal;
   return (
     <>
+      <JsonLd
+        data={{
+          "@context": "https://schema.org",
+          "@type": "BlogPosting",
+          headline: a.title,
+          description: a.excerpt,
+          articleSection: a.category,
+          inLanguage: locale,
+          image: absoluteUrl(`/images/journal/${a.slug}.jpg`),
+          mainEntityOfPage: absoluteUrl(localeHref(locale, `/journal/${a.slug}/`)),
+          author: { "@id": `${site.url}/#business` },
+          publisher: { "@id": `${site.url}/#business` },
+        }}
+      />
       <article>
         <header className="container" style={{ paddingTop: 72, paddingBottom: 40 }}>
           <div className="prose" style={{ gap: 16 }}>

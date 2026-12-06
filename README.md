@@ -42,6 +42,12 @@ Le workflow `.github/workflows/cloudflare-pr-preview.yml` crée une preview Clou
 
 La commande `npm run build` reste disponible pour produire l'export statique destiné aux autres hébergeurs.
 
+### Non-indexation des environnements hors production
+
+Sur Cloudflare, `src/proxy.ts` ajoute `X-Robots-Tag: noindex, nofollow` à toutes les réponses des domaines autres que `monacoblackcar.mc` et `www.monacoblackcar.mc` (copie, preprod, previews, `*.workers.dev`). La production n'envoie aucun en-tête. `cloudflare.config.ts` (`runWorkerFirst`) fait passer les pages par le Worker pour cela.
+
+L'export statique `/out` n'exécute pas ce proxy : pour toute copie hors production hébergée ailleurs, configurer la même règle côté hébergeur, uniquement pour les domaines hors production. Exemple Nginx : `add_header X-Robots-Tag "noindex, nofollow" always;` dans le `server` de la copie. Si le domaine de production change, mettre à jour `PROD_HOSTS` dans `src/proxy.ts`.
+
 ## 3. Structure
 
 ```
@@ -199,6 +205,9 @@ Le domaine canonique est **https://monacoblackcar.mc**, défini dans `src/data/s
 - `src/app/sitemap.ts` génère `/sitemap.xml` : pages traduites, véhicules et Journal en français, anglais, italien et russe ; pages légales uniquement en français. Leurs copies préfixées restent accessibles, mais désignent la version française comme canonique.
 - `src/app/robots.ts` génère `/robots.txt` et indique le sitemap. Les étapes de réservation portent `noindex, follow`, sans blocage dans robots.txt afin que les moteurs puissent lire cette consigne.
 - `src/components/BusinessStructuredData.tsx` décrit l'entreprise et ses trois services en JSON-LD, avec le lien Google Business fourni. Aucun avis, classement, numéro d'immatriculation ou adresse de rue n'est inventé.
+- Autres données structurées (`src/components/JsonLd.tsx`) : `BreadcrumbList` sur toutes les pages (`BreadcrumbData.tsx`, déduit de l'URL), `FAQPage` sur `/faq/` et les pages trajets, `BlogPosting` pour le Journal, `Service` avec `Offer` (prix de la grille) sur les fiches véhicule et les pages trajets. N'ajouter des avis (`AggregateRating`) que s'ils sont réels et affichés sur le site.
+- Pages trajets `/transferts/` et `/transferts/<slug>/` (`src/data/transfers.ts`) : une page par destination de la grille `src/data/routes.ts`, dans les 4 langues, avec prix, FAQ et liens croisés. Un nouveau trajet ajouté à `routes.ts` doit aussi l'être dans `transfers`.
+- Performance : photos recompressées (JPEG ≤ 1600 px, qualité ~78) et vidéos du hero sans piste audio (H.264, CRF 30) avec une image `*-poster.jpg` à côté de chaque `.mp4`. Les images visibles dès l'ouverture utilisent `<Media priority />`.
 - La fiche Google Business `/g/11ssfx6tck`, consultée le 3 novembre 2026, affiche « MBC MONACO BLACK CAR », Résidence Auteuil, 2 Boulevard du Ténao, 98000 Monaco, et le point GPS `43.7488133, 7.4315619`. Sa rubrique Profils renvoie vers `https://www.instagram.com/monacoblackcars/`. Ces informations sont visibles dans Contact et le pied de page et reprises en JSON-LD (`alternateName`, `address`, `geo`, `sameAs`, `hasMap`). La dénomination publique n'est pas déclarée comme raison sociale juridique ; seuls les profils confirmés sont ajoutés.
 - Les pages Facebook `https://www.facebook.com/p/Monaco-Black-car-61551831645740/` et LinkedIn `https://www.linkedin.com/company/monaco-black-car/` sont également renseignées dans `socialLinks`. Vérification le 3 novembre 2026 : les publications Facebook indexées reprennent le téléphone du site ; la page LinkedIn renvoie vers `monacoblackcar.mc` et reprend son e-mail et son téléphone. Les liens sont automatiquement affichés dans Contact et le pied de page, et inclus dans `sameAs`.
 - L'attribut `lang` du document reste français dans le HTML initial ; la langue de l'interface est ensuite appliquée côté client. Les canoniques et `hreflang`, eux, sont générés côté serveur. Une évolution vers des documents racines par langue reste possible.
