@@ -31,15 +31,15 @@ function Step2() {
   });
   const selected = vehicles.find((v) => v.slug === sel)!;
 
-  // Espace Pro : mise à disposition (tarif horaire, ou en jours au-delà de 96 h) et « autre véhicule » en champ libre.
+  // Espace Pro : mise à disposition (tarif horaire, 24 h maximum) et « autre véhicule » en champ libre.
   const hourly = Boolean(user) && b.service === "hourly";
   const [useOther, setUseOther] = useState(Boolean(b.other));
   const [other, setOther] = useState(b.other ?? "");
   const [otherError, setOtherError] = useState("");
   const isOther = Boolean(user) && useOther;
   // Prix d'un véhicule sur ce trajet ou cette durée ; indéfini = sur demande.
-  const unitPrice = (slug: string) => (hourly ? (b.days ? undefined : hourlyPrice(slug, b.hours ?? MIN_HOURS)) : routePrice(b.from, b.to, slug));
-  const quoteOnly = isOther || (hourly && Boolean(b.days));
+  const unitPrice = (slug: string) => (hourly ? hourlyPrice(slug, b.hours ?? MIN_HOURS) : routePrice(b.from, b.to, slug));
+  const quoteOnly = isOther;
 
   const price = isOther ? undefined : unitPrice(sel);
   const complete = isBookingComplete(b);
@@ -144,7 +144,7 @@ function Step2() {
           <dl>
             <div><dt>{t.step2.departure}</dt><dd>{b.from}</dd></div>
             {hourly
-              ? <div><dt>{t.pro.serviceRow}</dt><dd>{durationLabel(t.pro, { hours: b.hours, days: b.days })}</dd></div>
+              ? <div><dt>{t.pro.serviceRow}</dt><dd>{durationLabel(t.pro, { hours: b.hours })}</dd></div>
               : <div><dt>{t.step2.arrival}</dt><dd>{b.to}</dd></div>}
             <div><dt>{t.step2.date}</dt><dd>{formatDateLocale(b.date, locale)} {t.dateTimePicker.at} {b.time}</dd></div>
             <div><dt>{t.step2.vehicle}</dt><dd>{vehicleName} · {price === undefined ? t.step2.priceOnRequest : <>{price}&nbsp;€</>}</dd></div>

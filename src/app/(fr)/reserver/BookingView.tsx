@@ -40,7 +40,6 @@ function Step1() {
             modif: b.modif,
             service: b.service,
             hours: b.hours,
-            days: b.days,
             other: b.other,
           }}
         />

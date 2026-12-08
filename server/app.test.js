@@ -261,6 +261,11 @@ describe("réservations", () => {
     it("refuse un envoi de formulaire venant d'un autre site", async () => {
       assert.equal((await form(`/admin/reservations/${ref}/cancel`, "", { ...basic, Origin: "https://evil.example" })).status, 403);
     });
+    it("accepte « Origin: null » (page no-referrer) seulement si le navigateur indique le même site", async () => {
+      assert.equal((await form(`/admin/reservations/${ref}/cancel`, "", { ...basic, Origin: "null", "Sec-Fetch-Site": "cross-site" })).status, 403);
+      assert.equal((await form(`/admin/reservations/${ref}/cancel`, "", { ...basic, Origin: "n'importe quoi" })).status, 403);
+      assert.equal((await form(`/admin/reservations/${ref}/sent`, "", { ...basic, Origin: "null", "Sec-Fetch-Site": "same-origin" })).status, 303);
+    });
     it("n'autorise plus la modification d'une course annulée", async () => {
       await form(`/admin/reservations/${ref}/cancel`);
       assert.equal((await call(`/pro/reservations/${ref}`, { method: "PATCH", cookie: cookieA, body: trip })).status, 409);
@@ -381,20 +386,15 @@ describe("mise à disposition et véhicule libre", () => {
   });
   it("refuse une durée hors limites ou manquante", async () => {
     assert.equal((await post({ service: "hourly", hours: 2 })).status, 400);
-    assert.equal((await post({ service: "hourly", hours: 97 })).status, 400);
+    assert.equal((await post({ service: "hourly", hours: 25 })).status, 400);
     assert.equal((await post({ service: "hourly" })).status, 400);
     assert.equal((await post({ service: "nimporte" })).status, 400);
-    assert.equal((await post({ service: "hourly", days: 4 })).status, 400);
-    assert.equal((await post({ service: "hourly", days: 5, hours: 10 })).status, 400);
+    assert.equal((await post({ service: "hourly", days: 5 })).status, 400);
   });
-  it("compte en jours au-delà de 96 h : prix sur demande", async () => {
-    assert.equal((await post({ service: "hourly", hours: 96 })).data.price, 12480);
-    const r = await post({ service: "hourly", days: 6 });
+  it("accepte jusqu'à 24 h de mise à disposition", async () => {
+    const r = await post({ service: "hourly", hours: 24 });
     assert.equal(r.status, 201);
-    assert.equal(r.data.days, 6);
-    assert.equal(r.data.hours, undefined);
-    assert.equal(r.data.price, null);
-    assert.match((await call("/admin", { origin: null, headers: basic })).data, /Mise à disposition 6 jours/);
+    assert.equal(r.data.price, 3120);
   });
   it("enregistre un véhicule libre sans prix en ligne, et le signale à l'équipe", async () => {
     mails.length = 0;

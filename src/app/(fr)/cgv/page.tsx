@@ -22,11 +22,11 @@ export default function Page() {
     ["Prix et paiement", [
       "Les prix sont fixes, exprimés en euros, toutes taxes comprises (TTC), et incluent les péages. Le prix confirmé par le conseiller dans la conversation WhatsApp fait foi.",
       "Le paiement s'effectue auprès du chauffeur ou par lien de paiement sécurisé envoyé par le conseiller. Tout supplément éventuel (arrêt supplémentaire, dépassement de durée, trajet hors zone) est annoncé et accepté par le client avant d'être facturé.",
-      "Clients Pro : paiement sur facture, avec relevé mensuel. Pour une mise à disposition de plus de 96 heures, un véhicule hors flotte ou un trajet sans tarif fixe, le prix est communiqué sur demande avant confirmation.",
+      "Clients Pro : paiement sur facture, avec relevé mensuel. Pour un véhicule hors flotte ou un trajet sans tarif fixe, le prix est communiqué sur demande avant confirmation.",
     ]],
     ["Attente et retards du client", "15 minutes d'attente sont offertes à la prise en charge. Au-delà, chaque heure d'attente commencée est facturée au tarif horaire du véhicule. Pour les arrivées aéroport, le vol est suivi et l'heure de prise en charge est adaptée, sans frais, en cas de retard du vol."],
     ["Annulation et modification", [
-      "L'annulation est gratuite jusqu'à 24 heures avant la prise en charge, par message dans la conversation WhatsApp.",
+      "L'annulation est gratuite jusqu'à 2 heures avant la prise en charge, par message dans la conversation WhatsApp. Pour les clients Pro, elle est gratuite jusqu'à 1 heure avant la prise en charge.",
       "Passé ce délai, ou en cas d'absence du client, la prestation peut être facturée en tout ou partie. Toute modification (horaire, lieu, nombre de passagers) est soumise à disponibilité et confirmée par un conseiller.",
       "Monaco Black Car peut annuler ou remplacer un véhicule en cas de force majeure ou d'indisponibilité ; le client est alors prévenu sans délai et, le cas échéant, intégralement remboursé des sommes déjà versées.",
     ]],

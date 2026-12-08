@@ -136,11 +136,7 @@ export type ProCopy = {
   hoursMin: string; // {min}
   endLabel: string;
   hourlyRecap: string; // {hours}
-  daysRecap: string; // {days}
-  daysLabel: string;
-  daysMin: string; // {min}
-  toDays: string;
-  toHours: string;
+  daysRecap: string; // {days} (anciennes courses)
   otherTitle: string;
   otherHint: string;
   otherLabel: string;

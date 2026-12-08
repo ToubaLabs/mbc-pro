@@ -44,7 +44,7 @@ export const faq = {
   Annulation: [
     {
       q: "Puis-je annuler ma réservation ?",
-      a: "Oui, gratuitement jusqu'à 24 heures avant la prise en charge. Écrivez simplement dans la conversation WhatsApp.",
+      a: "Oui, gratuitement jusqu'à 2 heures avant la prise en charge. Écrivez simplement dans la conversation WhatsApp.",
     },
   ],
 };

@@ -257,12 +257,13 @@ export const popularRoutes = [
   routes[5],
 ];
 
-/** Raccourcis proposés à la saisie de la destination. */
+/** Raccourcis proposés à la saisie du départ et de la destination. */
 export const shortcuts = [
   "Aéroport Nice Côte d'Azur",
   "Héliport de Monaco",
   "Gare de Monaco",
   "Casino de Monte-Carlo",
+  "Hôtel Hermitage, Square Beaumarchais, Monaco",
 ];
 
-export const shortcutLabels = ["Aéroport Nice", "Héliport Monaco", "Gare de Monaco", "Casino de Monte-Carlo"];
+export const shortcutLabels = ["Aéroport Nice", "Héliport Monaco", "Gare de Monaco", "Casino de Monte-Carlo", "Hôtel Hermitage"];

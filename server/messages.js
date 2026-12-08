@@ -58,7 +58,7 @@ export function clientMessage(kind, r) {
   if (r.driver_name) lines.push(`Chauffeur : ${r.driver_name}${r.plate ? `, plaque ${r.plate}` : ""}`);
   lines.push(
     "Paiement : sur facture, relevé mensuel.",
-    "Annulation gratuite jusqu'à 24 h avant la prise en charge.",
+    "Annulation gratuite jusqu'à 1 h avant la prise en charge.",
     `Monaco Black Car, ${TEAM_PHONE_DISPLAY}`,
   );
   return { subject: `Course ${ref} confirmée`, text: lines.join("\n") };

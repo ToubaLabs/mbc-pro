@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { shortcutLabels, shortcuts } from "@/data/routes";
-import { MAX_DAYS, MAX_HOURS, MIN_DAYS, MIN_HOURS } from "@/data/vehicles";
+import { MAX_HOURS, MIN_HOURS } from "@/data/vehicles";
 import { bookingQuery, isPickupValid, sameAddress } from "@/lib/query";
 import { usePro } from "@/lib/pro/session"; // Espace Pro : mise à disposition
 import type { Booking } from "@/lib/whatsapp";
@@ -27,6 +27,13 @@ export default function TripForm({ initial, variant = "page" }: { initial?: Part
   const [b, setB] = useState<Booking>({ from: "", to: "", date: "", time: "", passengers: 2, bags: 2, ...initial });
   const [errors, setErrors] = useState<Errors>({});
   const [picker, setPicker] = useState(false);
+  // Champ que touchent les raccourcis d'adresse : le dernier champ sélectionné ; par défaut le départ, puis la destination.
+  const [lastField, setLastField] = useState<"from" | "to" | null>(null);
+  const shortcutTarget = lastField ?? (b.from.trim() ? "to" : "from");
+  const pickShortcut = (address: string) => {
+    set({ [shortcutTarget]: address });
+    setLastField("to");
+  };
   const set = (p: Partial<Booking>) => { setB((x) => ({ ...x, ...p })); setErrors((e) => ({ ...e, ...Object.fromEntries(Object.keys(p).map((k) => [k, undefined])) })); };
   // La mise à disposition n'est proposée qu'aux clients Pro connectés.
   const proForm = variant === "page" && Boolean(user);
@@ -48,8 +55,8 @@ export default function TripForm({ initial, variant = "page" }: { initial?: Part
     }
     // Mise à disposition : sans lieu de fin, la mission se termine là où elle commence.
     const trip: Booking = hourly
-      ? { ...b, to: b.to.trim() || b.from, hours: b.days ? undefined : b.hours ?? MIN_HOURS }
-      : { ...b, service: undefined, hours: undefined, days: undefined };
+      ? { ...b, to: b.to.trim() || b.from, hours: b.hours ?? MIN_HOURS }
+      : { ...b, service: undefined, hours: undefined };
     router.push(`${localeHref(locale, "/reserver/vehicule/")}?${bookingQuery(trip)}`);
   };
 
@@ -75,40 +82,29 @@ export default function TripForm({ initial, variant = "page" }: { initial?: Part
           <div className="chips" role="radiogroup" aria-label={t.pro.serviceLabel}>
             {([["transfer", t.pro.serviceTransfer], ["hourly", t.pro.serviceHourly]] as const).map(([k, label]) => (
               <button key={k} type="button" role="radio" aria-checked={(k === "hourly") === hourly} className="chip" aria-pressed={(k === "hourly") === hourly}
-                onClick={() => set(k === "hourly" ? { service: "hourly", hours: b.days ? undefined : b.hours ?? MIN_HOURS } : { service: undefined, hours: undefined, days: undefined })}>{label}</button>
+                onClick={() => set(k === "hourly" ? { service: "hourly", hours: b.hours ?? MIN_HOURS } : { service: undefined, hours: undefined })}>{label}</button>
             ))}
           </div>
         </div>
       )}
       <Field label={t.tripForm.fromLabel} error={errors.from}>
-        <AddressField value={b.from} onChange={(v) => set({ from: v })} placeholder={t.tripForm.fromPlaceholder} autoComplete="street-address" geolocate />
+        <AddressField value={b.from} onChange={(v) => set({ from: v })} onFocus={() => setLastField("from")} placeholder={t.tripForm.fromPlaceholder} autoComplete="street-address" geolocate />
       </Field>
       <Field label={hourly ? t.pro.endLabel : t.tripForm.toLabel} error={errors.to}>
-        <AddressField value={b.to} onChange={(v) => set({ to: v })} placeholder={t.tripForm.toPlaceholder} />
+        <AddressField value={b.to} onChange={(v) => set({ to: v })} onFocus={() => setLastField("to")} placeholder={t.tripForm.toPlaceholder} />
       </Field>
 
       {hourly && (
         <div className="stack" style={{ gap: 6 }}>
-          {b.days ? (
-            <>
-              <Counter label={t.pro.daysLabel} value={b.days} min={MIN_DAYS} max={MAX_DAYS} onChange={(v) => set({ days: v })} />
-              <span className="caption muted">{fill(t.pro.daysMin, { min: MIN_DAYS })}</span>
-              <button type="button" className="link" style={{ justifySelf: "start" }} onClick={() => set({ days: undefined, hours: MAX_HOURS })}>{t.pro.toHours}</button>
-            </>
-          ) : (
-            <>
-              <Counter label={t.pro.hoursLabel} value={b.hours ?? MIN_HOURS} min={MIN_HOURS} max={MAX_HOURS} onChange={(v) => set({ hours: v })} />
-              <span className="caption muted">{fill(t.pro.hoursMin, { min: MIN_HOURS })}</span>
-              <button type="button" className="link" style={{ justifySelf: "start" }} onClick={() => set({ days: MIN_DAYS, hours: undefined })}>{t.pro.toDays}</button>
-            </>
-          )}
+          <Counter label={t.pro.hoursLabel} value={b.hours ?? MIN_HOURS} min={MIN_HOURS} max={MAX_HOURS} onChange={(v) => set({ hours: v })} />
+          <span className="caption muted">{fill(t.pro.hoursMin, { min: MIN_HOURS })}</span>
         </div>
       )}
 
-      {variant === "page" && !hourly && (
+      {variant === "page" && (
         <div className="chips" aria-label={t.tripForm.frequentDestinationsAria}>
           {shortcutLabels.map((s, k) => (
-            <button key={s} type="button" className="chip" aria-pressed={b.to === shortcuts[k]} onClick={() => set({ to: shortcuts[k] })}>{s}</button>
+            <button key={s} type="button" className="chip" aria-pressed={b.from === shortcuts[k] || b.to === shortcuts[k]} onClick={() => pickShortcut(shortcuts[k])}>{s}</button>
           ))}
         </div>
       )}

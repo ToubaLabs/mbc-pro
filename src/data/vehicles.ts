@@ -103,13 +103,9 @@ export const vehicles: Vehicle[] = [
 
 export const getVehicle = (slug: string) => vehicles.find((v) => v.slug === slug);
 
-/** Mise à disposition : durée minimale (en heures). Il n'y a pas de durée maximale commerciale. */
+/** Mise à disposition : durée minimale et maximale (en heures). */
 export const MIN_HOURS = 3;
-/** Au-delà de 96 heures (4 jours), la durée se compte en jours et le prix est sur demande. */
-export const MAX_HOURS = 96;
-export const MIN_DAYS = 5;
-/** Garde-fou technique (valeur saisie absurde), pas une limite commerciale. */
-export const MAX_DAYS = 365;
+export const MAX_HOURS = 24;
 
 /** Prix TTC d'une mise à disposition : tarif horaire × durée, plus le van supplémentaire (Classe V) si demandé. */
 export function hourlyPrice(slug: string, hours: number, extraVan = false): number | undefined {

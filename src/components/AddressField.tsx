@@ -16,12 +16,14 @@ export default function AddressField({
   placeholder,
   autoComplete,
   geolocate = false,
+  onFocus,
 }: {
   value: string;
   onChange: (v: string) => void;
   placeholder?: string;
   autoComplete?: string;
   geolocate?: boolean;
+  onFocus?: () => void;
 }) {
   const { t } = useI18n();
   const [suggestions, setSuggestions] = useState<string[]>([]);
@@ -85,7 +87,7 @@ export default function AddressField({
             setOpen(false);
             onChange(e.target.value);
           }}
-          onFocus={() => query === value && suggestions.length > 0 && setOpen(true)}
+          onFocus={() => { onFocus?.(); if (query === value && suggestions.length > 0) setOpen(true); }}
           onBlur={() => setOpen(false)}
           placeholder={placeholder}
           autoComplete={autoComplete}

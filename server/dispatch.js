@@ -1,5 +1,5 @@
 import { createLimiter, sha256 } from "./auth.js";
-import { esc, page, trip } from "./admin.js";
+import { assertSameOrigin, esc, page, trip } from "./admin.js";
 import { clientMessage, idOfRef, refOf } from "./messages.js";
 import { HttpError, confirmByDispatch, getReservation, isAwaitingDispatch, markNotified } from "./reservations.js";
 
@@ -28,9 +28,7 @@ export function createDispatch({ db, notifier }) {
 
     let form;
     if (confirming) {
-      // Les formulaires envoient Origin : on refuse les envois venant d'un autre site (CSRF).
-      const origin = request.headers.get("origin");
-      if (origin && new URL(origin).host !== url.host) throw new HttpError(403, "Origine refusée.");
+      assertSameOrigin(request, url);
       form = new URLSearchParams(await request.text());
     }
     const token = String((confirming ? form.get("t") : url.searchParams.get("t")) ?? "");

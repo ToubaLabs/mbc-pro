@@ -62,7 +62,7 @@ export default function ProConfirm({ b }: { b: Booking }) {
 
   // Le prix du véhicule et celui du van supplémentaire sont recalculés à chaque étape : le total est leur somme.
   const total = totalPrice(b.price, b.extraPrice, b.extraVehicle);
-  if (total === undefined && !b.other && !b.days) {
+  if (total === undefined && !b.other) {
     return (
       <div className="container booking" style={{ display: "block" }}>
         <div className="empty">
@@ -86,7 +86,7 @@ export default function ProConfirm({ b }: { b: Booking }) {
     setBusy(true); setError("");
     const data = {
       from: b.from, to: b.to, date: b.date, time: b.time, passengers: b.passengers, bags: b.bags, vehicle: b.vehicle!, qty: b.qty, extraVan: b.extraVehicle || undefined,
-      service: b.service, hours: b.service === "hourly" && !b.days ? b.hours : undefined, days: b.service === "hourly" ? b.days : undefined, customVehicle: b.other || undefined,
+      service: b.service, hours: b.service === "hourly" ? b.hours : undefined, customVehicle: b.other || undefined,
       client: { firstName: client.firstName.trim(), lastName: client.lastName.trim(), phone: client.phone.trim() },
       flight: flight.trim() || undefined, notes: notes.trim() || undefined, price: total,
     };
@@ -109,7 +109,7 @@ export default function ProConfirm({ b }: { b: Booking }) {
         <div className="booking__main">
           <Progress step={3} />
           <h1 className="display-l">{b.modif ? fill(p.modifyTitle, { ref: b.modif }) : p.confirmTitle}</h1>
-          <p className="body-l muted" style={{ margin: 0 }}>{fill(p.confirmIntro, { company: user.company.name })}{b.other || b.days ? ` ${p.otherQuote}` : ""}</p>
+          <p className="body-l muted" style={{ margin: 0 }}>{fill(p.confirmIntro, { company: user.company.name })}{b.other ? ` ${p.otherQuote}` : ""}</p>
           <section className="stack" style={{ gap: 16 }} aria-labelledby="pro-client-heading">
             <h2 className="display-s" id="pro-client-heading">{p.clientHeading}</h2>
             <div className="grid grid-2">
