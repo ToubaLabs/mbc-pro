@@ -9,7 +9,9 @@ export default defineConfig({
       notFoundHandling: "none",
       // Les pages prérendues passent par le Worker pour que src/proxy.ts puisse ajouter X-Robots-Tag hors production.
       // Les fichiers JS/CSS hachés restent servis directement par les assets.
-      runWorkerFirst: ["/*", "!/_next/static/*"],
+      // Les index.txt (contenu des pages demandé par la navigation du site) aussi : le Worker ne les connaît pas
+      // et répondait 404, ce qui affichait brièvement la page 404 avant la bonne page.
+      runWorkerFirst: ["/*", "!/_next/static/*", "!/*index.txt"],
     },
     env: {
       ASSETS: bindings.assets(),
