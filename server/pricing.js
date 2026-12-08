@@ -1,7 +1,7 @@
 // Les prix viennent de la même grille que le site (src/data) : une seule source de vérité.
 import { bookingPrice } from "../src/data/routes.ts";
 import { hourlyPrice, vehicles } from "../src/data/vehicles.ts";
-export { MAX_DAYS, MAX_HOURS, MIN_DAYS, MIN_HOURS } from "../src/data/vehicles.ts";
+export { MAX_HOURS, MIN_HOURS } from "../src/data/vehicles.ts";
 
 export function findVehicle(name) {
   const key = String(name).trim().toLowerCase();

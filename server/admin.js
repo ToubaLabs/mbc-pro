@@ -26,6 +26,22 @@ export const trip = (r) =>
    ${r.client_last_name ? `Client : <strong>${esc(r.client_first_name)} ${esc(r.client_last_name)}</strong> · ${esc(r.client_phone)}<br>` : ""}${r.flight ? `Vol / train : ${esc(r.flight)}<br>` : ""}${r.notes ? `Instructions : ${esc(r.notes)}<br>` : ""}
    <span class="muted">Réservé par ${esc(r.first_name)} ${esc(r.last_name)} · ${esc(r.email)} · ${esc(r.phone)}</span>`;
 
+/**
+ * Refuse les formulaires envoyés depuis un autre site (CSRF). Nos pages sont servies avec « no-referrer » :
+ * le navigateur envoie alors « Origin: null » même pour un envoi du même site, que Sec-Fetch-Site permet de distinguer.
+ */
+export function assertSameOrigin(request, url) {
+  const origin = request.headers.get("origin");
+  if (!origin) return;
+  let host = null;
+  try {
+    host = new URL(origin).host;
+  } catch {}
+  if (host === url.host) return;
+  if (origin === "null" && request.headers.get("sec-fetch-site") === "same-origin") return;
+  throw new HttpError(403, "Origine refusée.");
+}
+
 const post = (action, label, fields = "", cls = "") => `<form method="post" action="${action}">${fields}<button class="${cls}">${label}</button></form>`;
 
 async function dashboard(db, flash) {
@@ -120,9 +136,7 @@ export function createAdmin({ db, config }) {
     if (request.method === "GET" && path === "/admin") return html(200, await dashboard(db, url.searchParams.get("msg")));
     if (request.method !== "POST") throw new HttpError(405, "Méthode non autorisée.");
 
-    // Les formulaires envoient Origin : on refuse les envois venant d'un autre site (CSRF).
-    const origin = request.headers.get("origin");
-    if (origin && new URL(origin).host !== url.host) throw new HttpError(403, "Origine refusée.");
+    assertSameOrigin(request, url);
     const form = new URLSearchParams(await request.text());
     const field = (k, max = 200) => String(form.get(k) ?? "").trim().slice(0, max);
 

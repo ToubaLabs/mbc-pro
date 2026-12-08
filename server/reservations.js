@@ -1,4 +1,4 @@
-import { MAX_DAYS, MAX_HOURS, MIN_DAYS, MIN_HOURS, findVehicle, hourlyPriceFor, priceFor } from "./pricing.js";
+import { MAX_HOURS, MIN_HOURS, findVehicle, hourlyPriceFor, priceFor } from "./pricing.js";
 import { refOf } from "./messages.js";
 
 const now = () => new Date().toISOString();
@@ -45,15 +45,13 @@ export function parseTrip(body) {
   if (body.extraVan !== undefined && typeof body.extraVan !== "boolean") throw new HttpError(400, "Van supplémentaire : valeur invalide.");
   if (body.service !== undefined && body.service !== "transfer" && body.service !== "hourly") throw new HttpError(400, "Type de service invalide.");
   const hourly = body.service === "hourly";
-  const byDays = hourly && body.days !== undefined && body.days !== null;
-  if (byDays && body.hours !== undefined && body.hours !== null) throw new HttpError(400, "Indiquez une durée en heures ou en jours, pas les deux.");
+  if (body.days !== undefined && body.days !== null) throw new HttpError(400, `Mise à disposition : ${MAX_HOURS} h maximum.`);
   const customVehicle = optionalText(body.customVehicle, "Véhicule demandé", 80);
   const from = text(body.from, "Départ");
   const trip = {
     service: hourly ? "hourly" : "transfer",
-    // Jusqu'à 96 h : tarif horaire. Au-delà : durée en jours (5 et plus), prix sur demande.
-    hours: hourly && !byDays ? int(body.hours, `Durée (${MIN_HOURS} h minimum)`, MIN_HOURS, MAX_HOURS) : null,
-    days: byDays ? int(body.days, `Durée en jours (${MIN_DAYS} minimum)`, MIN_DAYS, MAX_DAYS) : null,
+    hours: hourly ? int(body.hours, `Durée (de ${MIN_HOURS} à ${MAX_HOURS} h)`, MIN_HOURS, MAX_HOURS) : null,
+    days: null,
     from,
     // Mise à disposition : le lieu de fin est facultatif, par défaut le lieu de prise en charge.
     to: hourly ? optionalText(body.to, "Lieu de fin", 200) || from : text(body.to, "Destination"),
@@ -86,8 +84,6 @@ export function parseTrip(body) {
   const vehicle = findVehicle(trip.vehicle);
   if (!vehicle) throw new HttpError(422, "Véhicule inconnu.");
   if (trip.passengers > vehicle.passengers * trip.qty) throw new HttpError(422, "Trop de passagers pour ce véhicule.");
-  // Plus de 96 h : durée en jours, pas de tarif en ligne (prix sur demande, stocké à 0 en base).
-  if (trip.days) return { ...trip, vehicle: vehicle.name, price: 0 };
   const price = hourly ? hourlyPriceFor(trip.vehicle, trip.hours, trip.extraVan) : priceFor(trip.from, trip.to, trip.vehicle, trip.extraVan);
   if (price === undefined) throw new HttpError(422, "Ce trajet est sur devis : appelez-nous au +33 6 49 83 14 34.");
   return { ...trip, vehicle: vehicle.name, price };

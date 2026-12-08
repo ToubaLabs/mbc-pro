@@ -36,7 +36,7 @@ export type Reservation = {
   service?: "transfer" | "hourly";
   /** Durée de la mise à disposition, en heures */
   hours?: number;
-  /** Durée en jours (5 et plus) au-delà de 96 h : prix sur demande */
+  /** Anciennes courses seulement (durée en jours, plus proposée) : prix sur demande */
   days?: number;
   /** Véhicule libre saisi par l'établissement : prix sur demande (price vaut null) */
   customVehicle?: boolean;
@@ -57,7 +57,7 @@ export type Reservation = {
 };
 
 /** Données envoyées par l'étape 3 « Confirmation » du formulaire du site. */
-export type NewReservation = Pick<Reservation, "from" | "to" | "date" | "time" | "passengers" | "bags" | "vehicle" | "qty" | "extraVan" | "service" | "hours" | "days" | "client" | "flight" | "notes"> & {
+export type NewReservation = Pick<Reservation, "from" | "to" | "date" | "time" | "passengers" | "bags" | "vehicle" | "qty" | "extraVan" | "service" | "hours" | "client" | "flight" | "notes"> & {
   /** Prix calculé côté serveur (celui du navigateur est ignoré) ; absent pour un véhicule libre */
   price?: number;
   /** Véhicule libre demandé (texte) : le prix est alors sur demande */

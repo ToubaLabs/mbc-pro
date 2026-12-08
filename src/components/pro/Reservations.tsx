@@ -14,7 +14,7 @@ import { site } from "@/data/site";
 export const formLink = (r: Reservation, mode: "modif" | "again" | "return") => {
   const base = {
     passengers: r.passengers, bags: r.bags, vehicle: r.vehicle, qty: r.qty, extraVehicle: r.extraVan,
-    service: r.service === "hourly" ? ("hourly" as const) : undefined, hours: r.hours, days: r.days, other: r.customVehicle ? r.vehicle : undefined,
+    service: r.service === "hourly" ? ("hourly" as const) : undefined, hours: r.hours, other: r.customVehicle ? r.vehicle : undefined,
   };
   if (mode === "modif") return `/reserver/?${bookingQuery({ ...base, from: r.from, to: r.to, date: r.date, time: r.time, modif: r.ref })}`;
   if (mode === "return") return `/reserver/?${bookingQuery({ ...base, from: r.to, to: r.from })}`;
