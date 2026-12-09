@@ -31,6 +31,13 @@ export function todayIso() {
   return monacoParts(Date.now()).date;
 }
 
+/** Dernier jour réservable : six mois calendaires à partir d'aujourd'hui à Monaco. */
+export function latestPickupDate() {
+  const [year, month, day] = todayIso().split("-").map(Number);
+  const lastDay = new Date(Date.UTC(year, month + 6, 0)).getUTCDate();
+  return new Date(Date.UTC(year, month + 5, Math.min(day, lastDay))).toISOString().slice(0, 10);
+}
+
 /** Premier créneau de prise en charge possible : maintenant + 2 h, à l'heure de Monaco. */
 export function earliestPickup() {
   return monacoParts(Date.now() + MIN_LEAD_MS);
@@ -50,11 +57,11 @@ export function isValidTime(value: string) {
   return TIME_RE.test(value);
 }
 
-/** Vrai si la date et l'heure sont valides et respectent le délai minimum de 2 h (heure de Monaco). */
+/** Vrai si le créneau est compris entre +2 h et six mois (heure de Monaco). */
 export function isPickupValid(date: string, time: string) {
   if (!isValidDate(date) || !isValidTime(time)) return false;
   const min = earliestPickup();
-  return `${date}T${time}` >= `${min.date}T${min.time}`;
+  return date <= latestPickupDate() && `${date}T${time}` >= `${min.date}T${min.time}`;
 }
 
 /** Un trajet est complet (départ, arrivée, créneau valide) pour passer aux étapes suivantes. */

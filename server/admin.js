@@ -44,13 +44,16 @@ export function assertSameOrigin(request, url) {
 
 const post = (action, label, fields = "", cls = "") => `<form method="post" action="${action}">${fields}<button class="${cls}">${label}</button></form>`;
 
-async function dashboard(db, flash) {
-  const [pending, confirmed, outbox, companies, users] = await Promise.all([
+async function dashboard(db, flash, reviewBefore) {
+  const [pending, confirmed, outbox, companies, users, reviews] = await Promise.all([
     listByStatus(db, "en_attente"),
     listByStatus(db, "confirmee"),
     listToNotify(db),
     db.all("SELECT * FROM companies ORDER BY name"),
     db.all("SELECT * FROM users ORDER BY last_name"),
+    reviewBefore
+      ? db.all("SELECT * FROM reviews WHERE id < ? ORDER BY id DESC LIMIT 51", reviewBefore)
+      : db.all("SELECT * FROM reviews ORDER BY id DESC LIMIT 51"),
   ]);
 
   const pendingHtml = pending.map((r) => `<div class="card">${trip(r)}<br>
@@ -74,6 +77,10 @@ async function dashboard(db, flash) {
       ${post(`/admin/users/${u.id}/reset`, "Nouveau mot de passe", "", "ghost")}</li>`).join("") || `<li class="muted">Aucun utilisateur</li>`}</ul></div>`).join("");
 
   const companyOptions = companies.map((c) => `<option value="${c.id}">${esc(c.name)}</option>`).join("");
+  const reviewPage = reviews.slice(0, 50);
+  const reviewsHtml = reviewPage.map((r) => `<div class="card"><strong>${esc(r.name)}</strong> · ${r.rating}/5 · ${esc(r.created_at)} · ${esc(r.site)}<p>${esc(r.message)}</p>
+    ${post(`/admin/reviews/${r.id}/delete`, "Supprimer", "", "ghost")}</div>`).join("") || `<p class="muted">Aucun avis.</p>`;
+  const reviewNavigation = `${reviewBefore ? '<a href="/admin#avis">Avis récents</a> ' : ""}${reviews.length > 50 ? `<a href="/admin?reviewsBefore=${reviewPage.at(-1).id}#avis">Avis plus anciens</a>` : ""}`;
 
   return page("Administration — espace Pro", `
     <h1>Espace Pro — administration</h1>
@@ -82,6 +89,7 @@ async function dashboard(db, flash) {
     <h2>Confirmations à envoyer au client (${outbox.length})</h2>
     <p class="muted">Le message part du téléphone de l'équipe (+33 6 49 83 14 34) : cliquez sur WhatsApp ou E-mail, vérifiez, envoyez.</p>${outboxHtml}
     <h2>Courses confirmées (${confirmed.length})</h2>${confirmedHtml}
+    <h2 id="avis">Avis publiés</h2>${reviewsHtml}${reviewNavigation}
     <h2>Établissements et utilisateurs</h2>${companiesHtml}
     <div class="card"><strong>Nouvel établissement</strong><br>
       <form method="post" action="/admin/companies"><input name="name" placeholder="Nom" required><input name="billing_address" placeholder="Adresse de facturation"><button>Ajouter</button></form></div>
@@ -133,12 +141,23 @@ export function createAdmin({ db, config }) {
     }
     await limiter.reset(key);
 
-    if (request.method === "GET" && path === "/admin") return html(200, await dashboard(db, url.searchParams.get("msg")));
+    if (request.method === "GET" && path === "/admin") {
+      const before = url.searchParams.get("reviewsBefore");
+      if (before !== null && (!/^[1-9]\d{0,14}$/.test(before) || !Number.isSafeInteger(Number(before)))) throw new HttpError(400, "Page d'avis invalide.");
+      return html(200, await dashboard(db, url.searchParams.get("msg"), before ? Number(before) : null));
+    }
     if (request.method !== "POST") throw new HttpError(405, "Méthode non autorisée.");
 
     assertSameOrigin(request, url);
     const form = new URLSearchParams(await request.text());
     const field = (k, max = 200) => String(form.get(k) ?? "").trim().slice(0, max);
+
+    const review = /^\/admin\/reviews\/([1-9]\d{0,14})\/delete$/.exec(path);
+    if (review) {
+      const result = await db.run("DELETE FROM reviews WHERE id = ?", Number(review[1]));
+      if (!result.changes) throw new HttpError(404, "Avis introuvable.");
+      return redirect("Avis supprimé.");
+    }
 
     const target = await reservationFor(path);
     if (target) {

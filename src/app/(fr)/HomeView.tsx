@@ -13,6 +13,7 @@ import { site } from "@/data/site";
 import { getVehicle } from "@/data/vehicles";
 import { bookingQuery } from "@/lib/query";
 import { useI18n } from "@/i18n/context";
+import Reviews from "@/components/Reviews";
 
 export default function Home() {
   const { t } = useI18n();
@@ -122,17 +123,7 @@ export default function Home() {
         </div>
       </section>
 
-      {/* TÉMOIGNAGES — désactivé temporairement à la demande du client.
-      <section className="section">
-        <div className="container">
-          <div className="section-head">
-            <span className="kicker">Avis clients</span>
-            <h2 className="display-l">Ils ont voyagé avec nous</h2>
-          </div>
-          <div className="carousel">{testimonials.map((t) => <Testimonial key={t.name} {...t} />)}</div>
-        </div>
-      </section>
-      */}
+      <Reviews />
 
       {/* FAQ */}
       <section className="section section--alt">

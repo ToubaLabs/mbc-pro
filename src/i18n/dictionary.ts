@@ -283,6 +283,27 @@ export type Dictionary = {
     readMore: string;
     newTab: string;
   };
+  reviews: {
+    kicker: string;
+    title: string;
+    unverified: string;
+    empty: string;
+    loading: string;
+    loadError: string;
+    retry: string;
+    more: string;
+    formTitle: string;
+    name: string;
+    rating: string;
+    ratingOption: string;
+    message: string;
+    consent: string;
+    submit: string;
+    sending: string;
+    success: string;
+    sendError: string;
+    rateLimit: string;
+  };
   tripForm: {
     fromLabel: string;
     fromPlaceholder: string;
@@ -295,6 +316,7 @@ export type Dictionary = {
     toError: string;
     dateError: string;
     dateTooSoonError: string;
+    dateTooLateError: string;
     sameAddressError: string;
     submitBar: string;
     submitPage: string;
@@ -303,6 +325,7 @@ export type Dictionary = {
     months: string[];
     days: string[];
     selectionLabel: string;
+    bookingLimit: string;
     at: string;
     chooseDate: string;
     pickupTime: string;

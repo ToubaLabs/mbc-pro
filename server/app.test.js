@@ -77,6 +77,73 @@ describe("prix", () => {
   });
 });
 
+describe("avis publics", () => {
+  const review = { name: "Marie", rating: 5, message: "Excellent service, merci !", consent: true };
+  const headers = { "cf-connecting-ip": "198.51.100.10" };
+
+  it("publie immédiatement et retourne l'avis sans informations techniques", async () => {
+    const result = await call("/reviews", { method: "POST", body: review, headers });
+    assert.equal(result.status, 201);
+    assert.deepEqual(Object.keys(result.data).sort(), ["createdAt", "id", "message", "name", "rating"]);
+    const list = await call("/reviews");
+    assert.equal(list.status, 200);
+    assert.deepEqual(list.data.reviews[0], result.data);
+  });
+
+  it("refuse les champs invalides, l'absence de consentement et les origines interdites", async () => {
+    for (const patch of [{ name: " " }, { rating: 0 }, { rating: 5.5 }, { message: "court" }, { consent: false }]) {
+      assert.equal((await call("/reviews", { method: "POST", body: { ...review, ...patch }, headers })).status, 400);
+    }
+    assert.equal((await call("/reviews", { method: "POST", body: review, headers, origin: "https://evil.example" })).status, 403);
+    assert.equal((await call("/reviews", { method: "POST", body: review, headers, origin: "" })).status, 403);
+    assert.equal((await call("/reviews?before=abc")).status, 400);
+  });
+
+  it("limite atomiquement les publications par adresse IP", async () => {
+    const requests = Array.from({ length: 5 }, () => call("/reviews", {
+      method: "POST", body: review, headers: { "cf-connecting-ip": "198.51.100.20" },
+    }));
+    const statuses = (await Promise.all(requests)).map((r) => r.status).sort();
+    assert.deepEqual(statuses, [201, 201, 201, 429, 429]);
+  });
+
+  it("protège la suppression et échappe le contenu dans l'administration", async () => {
+    const result = await call("/reviews", {
+      method: "POST", body: { ...review, name: "<script>", message: "<script>alert(1)</script>" },
+      headers: { "cf-connecting-ip": "198.51.100.30" },
+    });
+    const id = result.data.id;
+    const dashboard = await call("/admin", { headers: basic });
+    assert.match(dashboard.data, /&lt;script&gt;alert\(1\)&lt;\/script&gt;/);
+    assert.doesNotMatch(dashboard.data, /<script>alert\(1\)<\/script>/);
+    assert.equal((await form(`/admin/reviews/${id}/delete`, "", {})).status, 401);
+    assert.equal((await form(`/admin/reviews/${id}/delete`)).status, 303);
+    assert.ok(!(await call("/reviews")).data.reviews.some((r) => r.id === id));
+  });
+
+  it("pagine les avis sans répéter la page précédente", async () => {
+    for (let i = 0; i < 21; i++) {
+      await db.run("INSERT INTO reviews (site, name, rating, message, created_at) VALUES (?, ?, ?, ?, ?)", ORIGIN, `Test ${i}`, 5, "Excellent service", new Date().toISOString());
+    }
+    const first = (await call("/reviews")).data;
+    assert.equal(first.reviews.length, 20);
+    assert.equal(first.hasMore, true);
+    const second = (await call(`/reviews?before=${first.reviews.at(-1).id}`)).data;
+    assert.ok(second.reviews.length > 0);
+    assert.ok(second.reviews.every((r) => r.id < first.reviews.at(-1).id));
+  });
+
+  it("sépare les avis de préproduction et de production tout en réunissant les deux domaines publics", async () => {
+    const origins = "https://monacoblackcar.mc,https://www.monacoblackcar.mc,https://v2.monacoblackcar.mc";
+    const h = createHandler({ db, notifier: {}, config: { ...configFrom({ ALLOWED_ORIGINS: origins }), secureCookies: false } });
+    const sentReview = await call("/reviews", { method: "POST", h, origin: "https://v2.monacoblackcar.mc", headers: { "cf-connecting-ip": "198.51.100.40" }, body: review });
+    assert.equal(sentReview.status, 201);
+    assert.ok(!(await call("/reviews", { h, origin: "https://monacoblackcar.mc" })).data.reviews.some((r) => r.id === sentReview.data.id));
+    const production = await call("/reviews", { method: "POST", h, origin: "https://monacoblackcar.mc", headers: { "cf-connecting-ip": "198.51.100.41" }, body: review });
+    assert.ok((await call("/reviews", { h, origin: "https://www.monacoblackcar.mc" })).data.reviews.some((r) => r.id === production.data.id));
+  });
+});
+
 describe("connexion", () => {
   it("refuse un mauvais mot de passe sans renvoyer 401", async () => {
     assert.equal((await login("camille@hotel-a.mc", "faux")).status, 403);
