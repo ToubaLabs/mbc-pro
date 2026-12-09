@@ -104,7 +104,8 @@ src/
 | Véhicules, capacités, prix de référence | `src/data/vehicles.ts` |
 | Trajets et suppléments | `src/data/routes.ts` |
 | Tarifs horaires par véhicule | `src/data/vehicles.ts` |
-| FAQ, avis clients, articles du Journal, articles de presse, partenaires, vidéos de l'accueil | `src/data/content.ts` |
+| FAQ, articles du Journal, articles de presse, partenaires, vidéos de l'accueil | `src/data/content.ts` |
+| Avis publiés sur le site | API Cloudflare et administration `/admin` (voir `server/README.md`) |
 
 La catégorie Classe E/EQE/Tesla est une seule entrée : les 9 photos montrent une EQE (badge visible) et sont nommées `mercedes-eqe-1.jpg` à `mercedes-eqe-9.jpg` (`photoPrefix: "mercedes-eqe"`). L'identifiant historique `mercedes-eqs` est conservé uniquement pour ne pas casser les liens de la fiche. Les prix de transfert de référence utilisent la colonne Nice/Aéroport de la grille fournie (150 € pour cette catégorie). Le tarif horaire est de 100 €/h.
 

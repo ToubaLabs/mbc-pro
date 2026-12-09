@@ -49,26 +49,6 @@ export const faq = {
   ],
 };
 
-// ⚠️ Section « Avis clients » de l'accueil désactivée temporairement (commentée dans src/app/page.tsx).
-// Les données restent ici, prêtes à être réaffichées sur la fiche véhicule et ailleurs.
-export const testimonials = [
-  {
-    quote: "« Arrivé avec deux heures de retard, mon chauffeur était là, pancarte à la main. »",
-    name: "Thomas R.",
-    context: "Transfert Nice → Monaco",
-  },
-  {
-    quote: "« Trois voitures pour notre mariage, tout était parfaitement coordonné. »",
-    name: "Clara et Hugo",
-    context: "Mariage, Monte-Carlo",
-  },
-  {
-    quote: "« Réservé en une minute depuis mon téléphone, le prix était exactement celui affiché. »",
-    name: "Marco B.",
-    context: "Mise à disposition",
-  },
-];
-
 export type Article = {
   slug: string;
   category: string;

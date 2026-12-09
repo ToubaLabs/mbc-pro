@@ -93,6 +93,46 @@ export function createHandler({ db, notifier, config }) {
   const admin = createAdmin({ db, config });
   const dispatch = createDispatch({ db, notifier });
 
+  async function reviews(request, url, origin) {
+    if (origin && !isAllowedOrigin(origin, config.allowedOrigins)) throw new HttpError(403, "Origine refusée.");
+    const site = !origin || origin === "https://www.monacoblackcar.mc" ? "https://monacoblackcar.mc" : origin;
+    if (request.method === "GET") {
+      const before = url.searchParams.get("before");
+      if (before !== null && (!/^[1-9]\d{0,14}$/.test(before) || !Number.isSafeInteger(Number(before)))) throw new HttpError(400, "Page d'avis invalide.");
+      const rows = before
+        ? await db.all("SELECT id, name, rating, message, created_at AS createdAt FROM reviews WHERE site = ? AND id < ? ORDER BY id DESC LIMIT 21", site, Number(before))
+        : await db.all("SELECT id, name, rating, message, created_at AS createdAt FROM reviews WHERE site = ? ORDER BY id DESC LIMIT 21", site);
+      return json(200, { reviews: rows.slice(0, 20), hasMore: rows.length > 20 });
+    }
+    if (request.method !== "POST") throw new HttpError(405, "Méthode non autorisée.");
+    if (!isAllowedOrigin(origin, config.allowedOrigins)) throw new HttpError(403, "Origine refusée.");
+
+    const body = await readJson(request);
+    if (!body || typeof body !== "object" || typeof body.name !== "string" || typeof body.message !== "string" ||
+      !Number.isInteger(body.rating) || body.rating < 1 || body.rating > 5 || body.consent !== true) {
+      throw new HttpError(400, "Indiquez votre nom, votre note, votre avis et acceptez sa publication.");
+    }
+    const name = body.name.trim();
+    const message = body.message.trim();
+    if (name.length < 2 || name.length > 60 || message.length < 10 || message.length > 1000) {
+      throw new HttpError(400, "Le nom doit contenir 2 à 60 caractères et l'avis 10 à 1 000 caractères.");
+    }
+    const now = Date.now();
+    const ip = request.headers.get("cf-connecting-ip") ?? (config.secureCookies ? "" : "local");
+    if (!ip) throw new HttpError(503, "Envoi d'avis temporairement indisponible.");
+    const key = `review|${await sha256(ip)}`;
+    await db.run("DELETE FROM rate_limits WHERE key LIKE 'review|%' AND until <= ?", now);
+    const limit = await db.get(
+      `INSERT INTO rate_limits (key, count, until) VALUES (?, 1, ?)
+       ON CONFLICT(key) DO UPDATE SET count = rate_limits.count + 1
+       RETURNING count`, key, now + 24 * 60 * 60_000,
+    );
+    if (limit.count > 3) throw new HttpError(429, "Trop d'avis envoyés. Réessayez dans 24 heures.");
+    const createdAt = new Date(now).toISOString();
+    const result = await db.run("INSERT INTO reviews (site, name, rating, message, created_at) VALUES (?, ?, ?, ?, ?)", site, name, body.rating, message, createdAt);
+    return json(201, { id: result.lastId, name, rating: body.rating, message, createdAt });
+  }
+
   /**
    * Alerte le dispatch par e-mail avec un lien de confirmation en un clic. Sans adresse Dispatch configurée,
    * ou si l'envoi échoue, l'équipe est prévenue par Formspree comme avant.
@@ -258,6 +298,7 @@ export function createHandler({ db, notifier, config }) {
       if (request.method === "OPTIONS") {
         return cors(new Response(null, { status: 204, headers: { "Access-Control-Allow-Methods": "GET, POST, PATCH, OPTIONS", "Access-Control-Allow-Headers": "Content-Type", "Access-Control-Max-Age": "600" } }));
       }
+      if (path === "/reviews") return cors(await reviews(request, url, origin));
       if (!path.startsWith("/pro/")) throw new HttpError(404, "Route inconnue.");
       return cors(await pro(request, url, path, origin, ctx));
     } catch (err) {

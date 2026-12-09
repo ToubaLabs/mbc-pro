@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { earliestPickup, isPickupValid, todayIso } from "@/lib/query";
+import { earliestPickup, isPickupValid, isValidDate, latestPickupDate, todayIso } from "@/lib/query";
 import { useI18n } from "@/i18n/context";
 import { formatDateLocale } from "@/i18n/locales";
 
@@ -13,16 +13,19 @@ const iso = (y: number, m: number, d: number) => `${y}-${String(m + 1).padStart(
 /**
  * Sélecteur de date et d'heure (composants Figma « Day Cell » et « Time Chip »).
  * Règle : prise en charge au moins 2 h à l'avance, à l'heure de Monaco → les jours passés sont désactivés,
- * et pour le premier jour seuls les créneaux à partir de +2 h sont proposés.
+ * pour le premier jour seuls les créneaux à partir de +2 h sont proposés,
+ * et la réservation est limitée à six mois calendaires.
  */
 export default function DateTimePicker({ date, time, onClose, onConfirm }: { date: string; time: string; onClose: () => void; onConfirm: (date: string, time: string) => void }) {
   const { locale, t: dict } = useI18n();
   const earliest = earliestPickup();
   const today = earliest.date;
   const monacoToday = todayIso();
-  const start = new Date((date && date >= today ? date : today) + "T12:00:00");
+  const latest = latestPickupDate();
+  const selectedDate = isValidDate(date) && date >= today && date <= latest ? date : "";
+  const start = new Date((selectedDate || today) + "T12:00:00");
   const [view, setView] = useState({ y: start.getFullYear(), m: start.getMonth() });
-  const [d, setD] = useState(date);
+  const [d, setD] = useState(selectedDate);
   const [t, setT] = useState(isPickupValid(date, time) ? time : "");
   // `onClose` change à chaque rendu du parent : on le garde dans une ref pour ne pas relancer le verrouillage du défilement.
   const onCloseRef = useRef(onClose);
@@ -77,6 +80,7 @@ export default function DateTimePicker({ date, time, onClose, onConfirm }: { dat
 
   const shift = (k: number) => setView(({ y, m }) => { const x = new Date(y, m + k, 1); return { y: x.getFullYear(), m: x.getMonth() }; });
   const isFirstMonth = view.y === Number(today.slice(0, 4)) && view.m === Number(today.slice(5, 7)) - 1;
+  const isLastMonth = view.y === Number(latest.slice(0, 4)) && view.m === Number(latest.slice(5, 7)) - 1;
   const label = d ? formatDateLocale(d, locale, { weekday: "long", day: "numeric", month: "long" }) : dict.dateTimePicker.chooseDate;
 
   // Portail vers <body> : évite que le modal (position: fixed) soit tronqué
@@ -87,8 +91,9 @@ export default function DateTimePicker({ date, time, onClose, onConfirm }: { dat
         <div className="picker__head">
           <button type="button" onClick={() => shift(-1)} disabled={isFirstMonth} aria-label={dict.dateTimePicker.prevMonth}>‹</button>
           <span className="display-s">{dict.dateTimePicker.months[view.m]} {view.y}</span>
-          <button type="button" onClick={() => shift(1)} aria-label={dict.dateTimePicker.nextMonth}>›</button>
+          <button type="button" onClick={() => shift(1)} disabled={isLastMonth} aria-label={dict.dateTimePicker.nextMonth}>›</button>
         </div>
+        <p className="caption muted">{dict.dateTimePicker.bookingLimit}</p>
         <div className="picker__selection body-s">
           <span className="muted">{dict.dateTimePicker.selectionLabel}</span> <span className="gold">{label}</span>
           {t && <> <span className="muted">{dict.dateTimePicker.at}</span> <span className="gold">{t}</span></>}
@@ -98,9 +103,9 @@ export default function DateTimePicker({ date, time, onClose, onConfirm }: { dat
           {cells.map((day, k) => {
             if (!day) return <span key={k} />;
             const v = iso(view.y, view.m, day);
-            const past = v < today;
+            const unavailable = v < today || v > latest;
             return (
-              <button key={k} type="button" disabled={past} aria-pressed={v === d}
+              <button key={k} type="button" disabled={unavailable} aria-pressed={v === d}
                 className={`picker__day ${v === monacoToday ? "is-today" : ""}`} onClick={() => { setD(v); if (t && !isPickupValid(v, t)) setT(""); }}>
                 {day}
               </button>
