@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { before, describe, it } from "node:test";
 import { configFrom, createHandler } from "./app.js";
 import { createResetToken, hashPassword } from "./auth.js";
@@ -141,6 +142,21 @@ describe("avis publics", () => {
     assert.ok(!(await call("/reviews", { h, origin: "https://monacoblackcar.mc" })).data.reviews.some((r) => r.id === sentReview.data.id));
     const production = await call("/reviews", { method: "POST", h, origin: "https://monacoblackcar.mc", headers: { "cf-connecting-ip": "198.51.100.41" }, body: review });
     assert.ok((await call("/reviews", { h, origin: "https://www.monacoblackcar.mc" })).data.reviews.some((r) => r.id === production.data.id));
+  });
+
+  it("autorise les sites mbcapps pour les avis sans ouvrir l'API Pro", async () => {
+    const vars = JSON.parse(readFileSync(new URL("./wrangler.jsonc", import.meta.url), "utf8")).vars;
+    const h = createHandler({ db, notifier: {}, config: { ...configFrom(vars), secureCookies: false } });
+    for (const origin of ["https://monaco-black-car.mbcapps.workers.dev", "https://prod.mbcapps.workers.dev", "https://pr-123-monaco-black-car.mbcapps.workers.dev"]) {
+      const options = await call("/reviews", { method: "OPTIONS", h, origin });
+      assert.equal(options.res.headers.get("access-control-allow-origin"), origin);
+      const created = await call("/reviews", { method: "POST", h, origin, headers: { "cf-connecting-ip": `test-${origin}` }, body: review });
+      assert.equal(created.status, 201);
+      assert.ok((await call("/reviews", { h, origin })).data.reviews.some((r) => r.id === created.data.id));
+      assert.equal((await call("/pro/me", { method: "OPTIONS", h, origin })).res.headers.get("access-control-allow-origin"), null);
+    }
+    const untrusted = "https://pr-123-monaco-black-car.mbcapps.workers.dev.evil.example";
+    assert.equal((await call("/reviews", { method: "POST", h, origin: untrusted, body: review })).status, 403);
   });
 });
 
