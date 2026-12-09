@@ -45,6 +45,7 @@ npm test                                        # tests (SQLite en mémoire, san
 |---|---|---|---|
 | `ADMIN_PASSWORD` | secret | Mot de passe de `/admin`. **Sans lui, `/admin` est désactivé.** | — |
 | `ALLOWED_ORIGINS` | `vars` | Origines autorisées à appeler l'API (CORS), séparées par des virgules. `*` correspond à un seul label d'hôte. | `SITE_URL` |
+| `REVIEW_ALLOWED_ORIGINS` | `vars` | Origines autorisées pour `/reviews` seulement ; inclut les domaines du site `mbcapps` sans leur ouvrir l'API Pro. | `ALLOWED_ORIGINS`, puis `SITE_URL` |
 | `SITE_URL` | `vars` | Adresse publique du site | `https://monacoblackcar.mc` |
 | `FORMSPREE_ENDPOINT` | `vars` | Formulaire Formspree qui reçoit les e-mails à l'équipe | celui de la page Contact |
 | `RESEND_API_KEY` | secret | Clé API [Resend](https://resend.com) pour envoyer le lien de réinitialisation de mot de passe aux clients. Sans elle, l'équipe est prévenue par Formspree et génère le mot de passe dans `/admin`. | — |

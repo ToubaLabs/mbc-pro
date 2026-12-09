@@ -71,6 +71,7 @@ export function configFrom(env) {
   return {
     siteUrl,
     allowedOrigins: (env.ALLOWED_ORIGINS ?? siteUrl).split(",").map((s) => s.trim()).filter(Boolean),
+    reviewAllowedOrigins: (env.REVIEW_ALLOWED_ORIGINS ?? env.ALLOWED_ORIGINS ?? siteUrl).split(",").map((s) => s.trim()).filter(Boolean),
     adminPassword: env.ADMIN_PASSWORD ?? "",
     formspreeEndpoint: env.FORMSPREE_ENDPOINT ?? "https://formspree.io/f/xkjjpdva",
     // E-mails envoyés directement aux clients (réinitialisation de mot de passe) via Resend.
@@ -94,7 +95,7 @@ export function createHandler({ db, notifier, config }) {
   const dispatch = createDispatch({ db, notifier });
 
   async function reviews(request, url, origin) {
-    if (origin && !isAllowedOrigin(origin, config.allowedOrigins)) throw new HttpError(403, "Origine refusée.");
+    if (origin && !isAllowedOrigin(origin, config.reviewAllowedOrigins)) throw new HttpError(403, "Origine refusée.");
     const site = !origin || origin === "https://www.monacoblackcar.mc" ? "https://monacoblackcar.mc" : origin;
     if (request.method === "GET") {
       const before = url.searchParams.get("before");
@@ -105,7 +106,7 @@ export function createHandler({ db, notifier, config }) {
       return json(200, { reviews: rows.slice(0, 20), hasMore: rows.length > 20 });
     }
     if (request.method !== "POST") throw new HttpError(405, "Méthode non autorisée.");
-    if (!isAllowedOrigin(origin, config.allowedOrigins)) throw new HttpError(403, "Origine refusée.");
+    if (!isAllowedOrigin(origin, config.reviewAllowedOrigins)) throw new HttpError(403, "Origine refusée.");
 
     const body = await readJson(request);
     if (!body || typeof body !== "object" || typeof body.name !== "string" || typeof body.message !== "string" ||
@@ -282,7 +283,7 @@ export function createHandler({ db, notifier, config }) {
     const url = new URL(request.url);
     const origin = request.headers.get("origin");
     const path = url.pathname.replace(/\/+$/, "") || "/";
-    const allowed = isAllowedOrigin(origin, config.allowedOrigins);
+    const allowed = isAllowedOrigin(origin, path === "/reviews" ? config.reviewAllowedOrigins : config.allowedOrigins);
     const cors = (res) => {
       if (allowed) {
         res.headers.set("Access-Control-Allow-Origin", origin);
