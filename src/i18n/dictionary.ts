@@ -286,7 +286,6 @@ export type Dictionary = {
   reviews: {
     kicker: string;
     title: string;
-    unverified: string;
     empty: string;
     loading: string;
     loadError: string;

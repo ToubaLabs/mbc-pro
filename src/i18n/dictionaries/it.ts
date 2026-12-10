@@ -317,7 +317,7 @@ const it: Dictionary = {
     ctaTitle: "Un autista per il vostro soggiorno?", ctaButton: "Prenota un tragitto", readMore: "Leggi anche", newTab: "si apre in una nuova scheda",
   },
   reviews: {
-    kicker: "Recensioni dei clienti", title: "Condividi la tua esperienza", unverified: "Le recensioni sono pubblicate immediatamente e non sono verificate.",
+    kicker: "Recensioni dei clienti", title: "Condividi la tua esperienza",
     empty: "Non ci sono ancora recensioni. Condividi per primo la tua esperienza.",
     loading: "Caricamento delle recensioni…", loadError: "Impossibile caricare le recensioni. Riprova.", retry: "Riprova", more: "Vedi le recensioni precedenti",
     formTitle: "Lascia una recensione", name: "Nome visualizzato", rating: "Valutazione", ratingOption: "{n} su 5", message: "La tua recensione",

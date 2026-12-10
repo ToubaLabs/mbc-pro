@@ -317,7 +317,7 @@ const fr: Dictionary = {
     ctaTitle: "Un chauffeur pour votre séjour ?", ctaButton: "Réserver un trajet", readMore: "À lire aussi", newTab: "nouvel onglet",
   },
   reviews: {
-    kicker: "Avis clients", title: "Partagez votre expérience", unverified: "Les avis sont publiés immédiatement et ne sont pas vérifiés.",
+    kicker: "Avis clients", title: "Partagez votre expérience",
     empty: "Aucun avis pour le moment. Soyez le premier à partager votre expérience.",
     loading: "Chargement des avis…", loadError: "Impossible de charger les avis. Réessayez.", retry: "Réessayer", more: "Voir les avis précédents",
     formTitle: "Laisser un avis", name: "Nom affiché", rating: "Note", ratingOption: "{n} sur 5", message: "Votre avis",
