@@ -25,6 +25,7 @@ export default function CookieBanner() {
 
   const choose = (v: "oui" | "non") => {
     try { localStorage.setItem(KEY, v); } catch { /* ignore */ }
+    window.dispatchEvent(new CustomEvent("mbc-consent", { detail: v }));
     setShow(false);
   };
 
