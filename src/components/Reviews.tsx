@@ -99,7 +99,6 @@ export default function Reviews() {
         <div className="section-head">
           <span className="kicker">{c.kicker}</span>
           <h2 className="display-l">{c.title}</h2>
-          <p className="muted">{c.unverified}</p>
         </div>
         {loading && <p role="status">{c.loading}</p>}
         {loadError && <p role="alert">{c.loadError}</p>}
@@ -120,7 +119,7 @@ export default function Reviews() {
         <form className="card card--pad stack" style={{ maxWidth: 720, marginTop: 32 }} onSubmit={submit}>
           <h3 className="display-s">{c.formTitle}</h3>
           <label className="field"><span className="field-label">{c.name}</span><input value={name} onChange={(e) => setName(e.target.value)} minLength={2} maxLength={60} required /></label>
-          <label className="field"><span className="field-label">{c.rating}</span><select value={rating} onChange={(e) => setRating(e.target.value)} required><option value="" disabled>—</option>{[1, 2, 3, 4, 5].map((n) => <option key={n} value={n}>{c.ratingOption.replace("{n}", String(n))}</option>)}</select></label>
+          <label className="field field--rating"><span className="field-label">{c.rating}</span><select value={rating} onChange={(e) => setRating(e.target.value)} required><option value="" disabled>—</option>{[1, 2, 3, 4, 5].map((n) => <option key={n} value={n}>{c.ratingOption.replace("{n}", String(n))}</option>)}</select></label>
           <label className="field"><span className="field-label">{c.message}</span><textarea value={message} onChange={(e) => setMessage(e.target.value)} minLength={10} maxLength={1000} required /></label>
           <label className="body-s" style={{ display: "flex", gap: 8, alignItems: "flex-start" }}><input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} required />{c.consent}</label>
           <Link href="/confidentialite/" className="link">{t.footer.privacy}</Link>

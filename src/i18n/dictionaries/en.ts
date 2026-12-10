@@ -317,7 +317,7 @@ const en: Dictionary = {
     ctaTitle: "A chauffeur for your stay?", ctaButton: "Book a trip", readMore: "Read also", newTab: "opens in a new tab",
   },
   reviews: {
-    kicker: "Customer reviews", title: "Share your experience", unverified: "Reviews are published immediately and are not verified.",
+    kicker: "Customer reviews", title: "Share your experience",
     empty: "There are no reviews yet. Be the first to share your experience.",
     loading: "Loading reviews…", loadError: "Unable to load reviews. Please try again.", retry: "Try again", more: "See earlier reviews",
     formTitle: "Leave a review", name: "Display name", rating: "Rating", ratingOption: "{n} out of 5", message: "Your review",
