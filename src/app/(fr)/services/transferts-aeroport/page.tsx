@@ -3,6 +3,8 @@ import Link from "@/i18n/LocalizedLink";
 import { FaqItem } from "@/components/ui";
 import { site } from "@/data/site";
 import { routePrice } from "@/data/routes";
+import { transferCopy } from "@/data/transfers";
+import { isLocale } from "@/i18n/locales";
 import { getDictionary } from "@/i18n/dictionaries";
 import { pageMetadata } from "@/lib/seo";
 
@@ -21,7 +23,8 @@ const prices = [
 ] as const;
 
 export default async function Page({ params }: Props) {
-  const dict = getDictionary((await params).locale);
+  const locale = (await params).locale ?? "fr";
+  const dict = getDictionary(locale);
   const t = dict.services.transfers;
   return (
     <>
@@ -55,6 +58,7 @@ export default async function Page({ params }: Props) {
               <span className="price">{prices[i] === undefined ? dict.step2.priceOnRequest : `${t.startingFrom} ${prices[i]} €`}</span>
             </div>
           ))}
+          <p style={{ margin: "24px 0 0" }}><Link href="/transferts/" className="link">{transferCopy(isLocale(locale) ? locale : "fr").linkLabel}</Link></p>
         </div>
       </section>
       <section className="section">

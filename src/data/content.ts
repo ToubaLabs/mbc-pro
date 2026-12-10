@@ -44,30 +44,10 @@ export const faq = {
   Annulation: [
     {
       q: "Puis-je annuler ma réservation ?",
-      a: "Oui, gratuitement jusqu'à 24 heures avant la prise en charge. Écrivez simplement dans la conversation WhatsApp.",
+      a: "Oui, gratuitement jusqu'à 2 heures avant la prise en charge. Écrivez simplement dans la conversation WhatsApp.",
     },
   ],
 };
-
-// ⚠️ Section « Avis clients » de l'accueil désactivée temporairement (commentée dans src/app/page.tsx).
-// Les données restent ici, prêtes à être réaffichées sur la fiche véhicule et ailleurs.
-export const testimonials = [
-  {
-    quote: "« Arrivé avec deux heures de retard, mon chauffeur était là, pancarte à la main. »",
-    name: "Thomas R.",
-    context: "Transfert Nice → Monaco",
-  },
-  {
-    quote: "« Trois voitures pour notre mariage, tout était parfaitement coordonné. »",
-    name: "Clara et Hugo",
-    context: "Mariage, Monte-Carlo",
-  },
-  {
-    quote: "« Réservé en une minute depuis mon téléphone, le prix était exactement celui affiché. »",
-    name: "Marco B.",
-    context: "Mise à disposition",
-  },
-];
 
 export type Article = {
   slug: string;

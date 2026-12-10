@@ -7,6 +7,146 @@
 type ServiceCardCopy = { title: string; text: string; price: string; cta: string };
 type ServiceDetailCopy = { title: string; text: string };
 
+/** Espace Pro (connexion, Mes réservations, confirmation). Les {jetons} sont remplacés à l'affichage. */
+export type ProCopy = {
+  close: string;
+  panelTitle: string;
+  panelIntro: string;
+  accountType: string;
+  typePro: string;
+  typePrivate: string;
+  privateText: string;
+  privateCta: string;
+  email: string;
+  password: string;
+  signIn: string;
+  signingIn: string;
+  forgot: string;
+  openAccount: string;
+  invoiceNote: string; // {phone}
+  errFields: string;
+  errEmailFirst: string;
+  errGeneric: string;
+  errBadLogin: string;
+  errTooMany: string;
+  errLinkInvalid: string;
+  codeTitle: string;
+  codeIntro: string; // {email}
+  codeLabel: string;
+  codeSubmit: string;
+  codeSubmitting: string;
+  codeResend: string;
+  codeResent: string;
+  codeChange: string;
+  errCodeFormat: string;
+  errBadCode: string;
+  errCodeExpired: string;
+  forgotSent: string;
+  resetHeading: string;
+  newPassword: string;
+  confirmPassword: string;
+  minChars: string; // {n}
+  errMismatch: string;
+  save: string;
+  saving: string;
+  resetDone: string;
+  pageKicker: string;
+  pageTitle: string;
+  pageResetTitle: string;
+  pageIntro: string;
+  banner: { before: string; after: string; cta: string }; // « {before} <société> {after} »
+  menu: { reservations: string; book: string; signOut: string };
+  myTitle: string;
+  myIntro: string; // {company}
+  myLoginPrompt: string;
+  bookRide: string;
+  sent: string; // {ref}
+  tabsAria: string;
+  upcoming: string;
+  past: string;
+  loading: string;
+  loadError: string;
+  emptyUpcoming: string;
+  emptyPast: string;
+  emptyText: string;
+  status: { en_attente: string; confirmee: string; terminee: string; annulee: string };
+  bookedBy: string; // {ref} {name}
+  driverShort: string; // {name}
+  again: string;
+  modify: string;
+  detailTitle: string; // {ref}
+  trip: string;
+  date: string;
+  passengers: string;
+  passengersValue: string; // {n} {bags}
+  vehicle: string;
+  price: string;
+  priceValue: string; // {price}
+  bookedByLabel: string;
+  driver: string;
+  driverPending: string;
+  voucher: string;
+  bookReturn: string;
+  cancelBefore: string;
+  cancelAfter: string;
+  confirmStep: string;
+  incompleteTitle: string;
+  incompleteText: string;
+  incompleteCta: string;
+  quoteTitle: string;
+  quoteText: string;
+  quoteCta: string;
+  confirmModify: string;
+  confirmBook: string;
+  sending: string;
+  modifyTitle: string; // {ref}
+  confirmTitle: string;
+  confirmIntro: string; // {company}
+  recap: string;
+  payment: string;
+  paymentValue: string;
+  vehicleTotal: string; // {price}
+  callWithPhone: string; // {phone}
+  call: string;
+  confirmNote: string; // {email} {phone}
+  steps: [string, string, string];
+  asideTitle: string;
+  asideText: string; // {email} {phone}
+  asideCaption: string;
+  sendError: string;
+  clientHeading: string;
+  clientFirstName: string;
+  clientLastName: string;
+  clientPhone: string;
+  clientPhoneHint: string;
+  flightLabel: string;
+  flightPlaceholder: string;
+  notesLabel: string;
+  notesPlaceholder: string;
+  errClientName: string;
+  errClientPhone: string;
+  clientRecap: string;
+  flightRecap: string;
+  notesRecap: string;
+  serviceLabel: string;
+  serviceTransfer: string;
+  serviceHourly: string;
+  serviceRow: string;
+  hoursLabel: string;
+  hoursMin: string; // {min}
+  endLabel: string;
+  hourlyRecap: string; // {hours}
+  daysRecap: string; // {days} (anciennes courses)
+  otherTitle: string;
+  otherHint: string;
+  otherLabel: string;
+  otherPlaceholder: string;
+  otherError: string;
+  otherRecap: string; // {vehicle}
+  otherQuote: string;
+  step1Subtitle: string;
+};
+
 export type Dictionary = {
   about: {
     title: string;
@@ -94,6 +234,7 @@ export type Dictionary = {
   languageSwitcher: { ariaLabel: string };
   /** Espace Pro (v1.3) : seul le bouton d'en-tête est traduit, les pages Pro sont en français. */
   account: { signIn: string };
+  pro: ProCopy;
   /** Titre/description par défaut (balise <title>, meta description, Open Graph). */
   meta: { title: string; description: string; ogDescription: string };
   home: {
@@ -109,7 +250,6 @@ export type Dictionary = {
     vehiclesTitle: string;
     seeFleet: string;
     prestigeVehicle: string;
-    prestigeImageChanges: string;
     videoKicker: string;
     videoTitle: string;
     stepsKicker: string;
@@ -143,6 +283,26 @@ export type Dictionary = {
     readMore: string;
     newTab: string;
   };
+  reviews: {
+    kicker: string;
+    title: string;
+    empty: string;
+    loading: string;
+    loadError: string;
+    retry: string;
+    more: string;
+    formTitle: string;
+    name: string;
+    rating: string;
+    ratingOption: string;
+    message: string;
+    consent: string;
+    submit: string;
+    sending: string;
+    success: string;
+    sendError: string;
+    rateLimit: string;
+  };
   tripForm: {
     fromLabel: string;
     fromPlaceholder: string;
@@ -154,6 +314,9 @@ export type Dictionary = {
     fromError: string;
     toError: string;
     dateError: string;
+    dateTooSoonError: string;
+    dateTooLateError: string;
+    sameAddressError: string;
     submitBar: string;
     submitPage: string;
   };
@@ -161,6 +324,7 @@ export type Dictionary = {
     months: string[];
     days: string[];
     selectionLabel: string;
+    bookingLimit: string;
     at: string;
     chooseDate: string;
     pickupTime: string;
@@ -199,7 +363,6 @@ export type Dictionary = {
     chooseBiggerPrefix: string;
     noBiggerVehicle: string;
     addExtraVehicle: string;
-    removeExtraVehicle: string;
   };
   vehicleOption: { tooSmall: string; passengersWord: string; bagsWord: string };
   vehicleTile: { reserve: string; passengers: string; bags: string; onboard: string };
@@ -215,6 +378,8 @@ export type Dictionary = {
     onComputer: string;
     qrCaption: string;
     responseTime: string;
+    flightLabel: string;
+    flightPlaceholder: string;
   };
   devis: {
     title: string;

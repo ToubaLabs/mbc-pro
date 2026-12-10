@@ -13,6 +13,7 @@ import { site } from "@/data/site";
 import { getVehicle } from "@/data/vehicles";
 import { bookingQuery } from "@/lib/query";
 import { useI18n } from "@/i18n/context";
+import Reviews from "@/components/Reviews";
 
 export default function Home() {
   const { t } = useI18n();
@@ -72,7 +73,7 @@ export default function Home() {
           </div>
           <figure style={{ margin: "24px 0 0" }}>
             <div className="card service-row">
-              <Media src="/images/vehicules/rolls-royce-cullinan.jpg" alt="Rolls-Royce Cullinan" ratio="16/10" />
+              <Media src="/images/vehicules/rolls-royce-cullinan-mbc.jpg" alt="Rolls-Royce Cullinan" ratio="16/10" />
               <div className="stack" style={{ gap: 14 }}>
                 <h3 className="display-s">{t.home.prestigeVehicle}</h3>
                 <span className="price">{t.step2.priceOnRequest}</span>
@@ -80,11 +81,6 @@ export default function Home() {
                 <Link href="/contact/" className="btn btn--primary btn--sm" style={{ justifySelf: "start" }}>{t.step2.requestQuote}</Link>
               </div>
             </div>
-            <figcaption className="caption muted" style={{ marginTop: 8 }}>
-              © <a href="https://commons.wikimedia.org/wiki/File:Rolls-Royce_Cullinan_001.jpg" target="_blank" rel="noopener noreferrer">Jengtingchen</a>
-              {" · "}<a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener noreferrer">CC BY-SA 4.0</a>
-              {" · "}{t.home.prestigeImageChanges}
-            </figcaption>
           </figure>
         </div>
       </section>
@@ -127,17 +123,7 @@ export default function Home() {
         </div>
       </section>
 
-      {/* TÉMOIGNAGES — désactivé temporairement à la demande du client.
-      <section className="section">
-        <div className="container">
-          <div className="section-head">
-            <span className="kicker">Avis clients</span>
-            <h2 className="display-l">Ils ont voyagé avec nous</h2>
-          </div>
-          <div className="carousel">{testimonials.map((t) => <Testimonial key={t.name} {...t} />)}</div>
-        </div>
-      </section>
-      */}
+      <Reviews />
 
       {/* FAQ */}
       <section className="section section--alt">

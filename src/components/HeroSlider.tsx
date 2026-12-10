@@ -52,6 +52,7 @@ export function HeroSliderVideo({ slides, index, videoRef }: Pick<Slider, "slide
       ref={videoRef}
       className="hero-slider__media"
       src={slides[index].src}
+      poster={slides[index].src.replace(/\.mp4$/, "-poster.jpg")}
       muted
       playsInline
       preload="auto"

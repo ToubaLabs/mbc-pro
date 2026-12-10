@@ -4,6 +4,7 @@ import { locales, isLocale, type Locale } from "@/i18n/locales";
 import { dictionaries } from "@/i18n/dictionaries";
 import { LocaleProvider } from "@/i18n/context";
 import Header from "@/components/Header";
+import BreadcrumbData from "@/components/BreadcrumbData";
 import Footer from "@/components/Footer";
 import WhatsAppFab from "@/components/WhatsAppButton";
 import CookieBanner from "@/components/CookieBanner";
@@ -36,6 +37,7 @@ export default async function LocaleLayout({ children, params }: { children: Rea
   return (
     <LocaleProvider locale={locale} dict={dictionaries[locale]}>
       <Header />
+      <BreadcrumbData />
       <main>
         <ProBanner />
         {children}

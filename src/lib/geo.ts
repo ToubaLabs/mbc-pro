@@ -26,6 +26,7 @@ type NominatimResult = {
     suburb?: string;
     neighbourhood?: string;
     county?: string;
+    country_code?: string;
   };
 };
 
@@ -43,7 +44,10 @@ function formatAddress(result: NominatimResult): string {
   if (locality && !parts.some((part) => part.toLowerCase() === locality.toLowerCase())) parts.push(locality);
 
   const fallback = result.display_name?.split(",").map((part) => part.trim()).filter(Boolean).slice(0, 2).join(", ");
-  return parts.slice(0, 3).join(", ") || fallback || "";
+  const formatted = parts.slice(0, 3);
+  // Les quartiers monégasques (La Condamine, Fontvieille…) n'ont pas toujours « Monaco » comme ville : on l'ajoute pour le calcul du tarif.
+  if (formatted.length && address?.country_code === "mc" && !formatted.some((part) => /monaco/i.test(part))) formatted.push("Monaco");
+  return formatted.join(", ") || fallback || "";
 }
 
 /** Recherche d'adresses, limitée à Monaco, la France et l'Italie (zone de service). */

@@ -15,7 +15,7 @@ export function VehicleTile({ v, price, priceLabel }: { v: Vehicle; price?: numb
   const localized = localizeVehicle(v, locale);
   return (
     <Link href={`/flotte/${v.slug}/`} className="vehicle-tile card">
-      <Media src={photo(v)} alt={`Photo ${v.name}`} ratio="16/9" />
+      <Media src={photo(v)} alt={v.name} ratio="16/9" />
       <div className="vehicle-tile__body">
         <span className="kicker">{localized.label}</span>
         <span className="display-s">{v.name}</span>
@@ -67,7 +67,7 @@ export function Gallery({ v }: { v: Vehicle }) {
   return (
     <div className="gallery">
       <button type="button" className="gallery__main" onClick={() => setI((i % n) + 1)} aria-label={t.accessibility.nextPhoto}>
-        <Media key={i} src={photo(v, i)} alt={`${v.name}, ${t.accessibility.photoOf.replace("{photo}", String(i)).replace("{total}", String(n))}`} ratio="16/10" />
+        <Media key={i} src={photo(v, i)} alt={`${v.name}, ${t.accessibility.photoOf.replace("{photo}", String(i)).replace("{total}", String(n))}`} ratio="16/10" priority={i === 1} />
       </button>
       <div className="gallery__thumbs hide-mobile">
         {Array.from({ length: n }, (_, k) => k + 1).map((k) => (

@@ -3,6 +3,14 @@
 export const site = {
   name: "Monaco Black Car",
   businessName: "MBC MONACO BLACK CAR",
+  legal: {
+    form: "SARL",
+    capital: "15 000 €",
+    rci: "23S09444",
+    vat: "FR29000170273",
+    publicationDirector: "MANGARA MBAYE",
+    websiteHost: "Cloudflare",
+  },
   url: "https://monacoblackcar.mc",
   googleBusinessUrl: "https://share.google/iU2Au8f649c0H5mSH",
   phoneDisplay: "+33 6 49 83 14 34",

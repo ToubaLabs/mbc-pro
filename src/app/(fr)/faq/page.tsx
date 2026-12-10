@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { FaqItem, PageHead } from "@/components/ui";
+import JsonLd from "@/components/JsonLd";
 import { getDictionary } from "@/i18n/dictionaries";
 import { pageMetadata } from "@/lib/seo";
 
@@ -20,6 +21,13 @@ export default async function Page({ params }: Props) {
   ];
   return (
     <>
+      <JsonLd
+        data={{
+          "@context": "https://schema.org",
+          "@type": "FAQPage",
+          mainEntity: groups.flatMap((g) => g.items).map((f) => ({ "@type": "Question", name: f.q, acceptedAnswer: { "@type": "Answer", text: f.a } })),
+        }}
+      />
       <PageHead crumb={`${t.nav.home}  /  FAQ`} title={t.faqPage.title}>
         {t.faqPage.description}
       </PageHead>

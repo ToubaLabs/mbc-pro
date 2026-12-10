@@ -16,7 +16,7 @@ async function call<T>(path: string, init?: RequestInit): Promise<T> {
   if (!res.ok) {
     let message = "Une erreur est survenue. Réessayez ou appelez-nous.";
     try { message = (await res.json()).message ?? message; } catch {}
-    throw new ApiError(res.status === 401 ? "unauthorized" : message);
+    throw new ApiError(res.status === 401 ? "unauthorized" : message, res.status);
   }
   return (res.status === 204 ? undefined : await res.json()) as T;
 }
@@ -40,6 +40,9 @@ export const proApi = {
     isDemo() ? demo.me() : call<ProUser>("/pro/me").catch((e) => { if (e.message === "unauthorized") return null; throw e; }),
   login: (email: string, password: string): Promise<LoginResult> =>
     isDemo() ? demo.login(email, password) : call("/pro/login", post({ email, password })),
+  /** Double authentification : valide le code à 6 chiffres reçu par e-mail. */
+  verify: (challengeId: string, code: string): Promise<ProUser> =>
+    isDemo() ? demo.verify(challengeId, code) : call<{ user: ProUser }>("/pro/login/verify", post({ challengeId, code })).then((r) => r.user),
   forgotPassword: (email: string): Promise<void> =>
     isDemo() ? Promise.resolve() : call("/pro/password/forgot", post({ email })),
   resetPassword: (token: string, password: string): Promise<void> =>

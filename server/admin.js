@@ -2,7 +2,7 @@ import { createLimiter, hashPassword, safeEqual, sha256, temporaryPassword } fro
 import { clientMessage, mailtoUrl, refOf, idOfRef, whatsappUrl } from "./messages.js";
 import { HttpError, getReservation, listByStatus, listToNotify, markNotified, setStatus } from "./reservations.js";
 
-const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+export const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 
 const CSS = `
   body{font:15px/1.5 system-ui,sans-serif;margin:0;background:#f6f4ef;color:#1a1a1a}
@@ -16,24 +16,44 @@ const CSS = `
   .ghost{background:#fff;color:#1a1a1a}.wa{background:#1f9d55;border-color:#1f9d55}
   code{background:#eee;padding:2px 6px;border-radius:4px;font-size:16px}`;
 
-const page = (title, body) =>
+export const page = (title, body) =>
   `<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="robots" content="noindex,nofollow"><title>${esc(title)}</title><style>${CSS}</style></head><body><main>${body}</main></body></html>`;
+<meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer"><title>${esc(title)}</title><style>${CSS}</style></head><body><main>${body}</main></body></html>`;
 
-const trip = (r) =>
-  `<strong>${esc(refOf(r.id))}</strong> · ${esc(r.company_name)}<br>${esc(r.from_addr)} → ${esc(r.to_addr)}<br>
-   ${esc(r.date)} à ${esc(r.time)} · ${r.passengers} passager(s), ${r.bags} bagage(s) · ${r.qty > 1 ? `${r.qty} × ` : ""}${esc(r.vehicle)}${r.extra_van ? " + Mercedes Classe V" : ""} · ${r.price} €<br>
+export const trip = (r) =>
+  `<strong>${esc(refOf(r.id))}</strong> · ${esc(r.company_name)}<br>${r.service === "hourly" ? `Mise à disposition ${r.days ? `${r.days} jours` : `${r.hours} h`} · ${esc(r.from_addr)}${r.to_addr !== r.from_addr ? ` (fin : ${esc(r.to_addr)})` : ""}` : `${esc(r.from_addr)} → ${esc(r.to_addr)}`}<br>
+   ${esc(r.date)} à ${esc(r.time)} · ${r.passengers} passager(s), ${r.bags} bagage(s) · ${r.qty > 1 ? `${r.qty} × ` : ""}${esc(r.vehicle)}${r.extra_van ? " + Mercedes Classe V" : ""} · ${r.custom_vehicle ? "<strong>véhicule libre, prix sur demande</strong>" : r.days ? "<strong>prix sur demande</strong>" : `${r.price} €`}<br>
+   ${r.client_last_name ? `Client : <strong>${esc(r.client_first_name)} ${esc(r.client_last_name)}</strong> · ${esc(r.client_phone)}<br>` : ""}${r.flight ? `Vol / train : ${esc(r.flight)}<br>` : ""}${r.notes ? `Instructions : ${esc(r.notes)}<br>` : ""}
    <span class="muted">Réservé par ${esc(r.first_name)} ${esc(r.last_name)} · ${esc(r.email)} · ${esc(r.phone)}</span>`;
+
+/**
+ * Refuse les formulaires envoyés depuis un autre site (CSRF). Nos pages sont servies avec « no-referrer » :
+ * le navigateur envoie alors « Origin: null » même pour un envoi du même site, que Sec-Fetch-Site permet de distinguer.
+ */
+export function assertSameOrigin(request, url) {
+  const origin = request.headers.get("origin");
+  if (!origin) return;
+  let host = null;
+  try {
+    host = new URL(origin).host;
+  } catch {}
+  if (host === url.host) return;
+  if (origin === "null" && request.headers.get("sec-fetch-site") === "same-origin") return;
+  throw new HttpError(403, "Origine refusée.");
+}
 
 const post = (action, label, fields = "", cls = "") => `<form method="post" action="${action}">${fields}<button class="${cls}">${label}</button></form>`;
 
-async function dashboard(db, flash) {
-  const [pending, confirmed, outbox, companies, users] = await Promise.all([
+async function dashboard(db, flash, reviewBefore) {
+  const [pending, confirmed, outbox, companies, users, reviews] = await Promise.all([
     listByStatus(db, "en_attente"),
     listByStatus(db, "confirmee"),
     listToNotify(db),
     db.all("SELECT * FROM companies ORDER BY name"),
     db.all("SELECT * FROM users ORDER BY last_name"),
+    reviewBefore
+      ? db.all("SELECT * FROM reviews WHERE id < ? ORDER BY id DESC LIMIT 51", reviewBefore)
+      : db.all("SELECT * FROM reviews ORDER BY id DESC LIMIT 51"),
   ]);
 
   const pendingHtml = pending.map((r) => `<div class="card">${trip(r)}<br>
@@ -57,6 +77,10 @@ async function dashboard(db, flash) {
       ${post(`/admin/users/${u.id}/reset`, "Nouveau mot de passe", "", "ghost")}</li>`).join("") || `<li class="muted">Aucun utilisateur</li>`}</ul></div>`).join("");
 
   const companyOptions = companies.map((c) => `<option value="${c.id}">${esc(c.name)}</option>`).join("");
+  const reviewPage = reviews.slice(0, 50);
+  const reviewsHtml = reviewPage.map((r) => `<div class="card"><strong>${esc(r.name)}</strong> · ${r.rating}/5 · ${esc(r.created_at)} · ${esc(r.site)}<p>${esc(r.message)}</p>
+    ${post(`/admin/reviews/${r.id}/delete`, "Supprimer", "", "ghost")}</div>`).join("") || `<p class="muted">Aucun avis.</p>`;
+  const reviewNavigation = `${reviewBefore ? '<a href="/admin#avis">Avis récents</a> ' : ""}${reviews.length > 50 ? `<a href="/admin?reviewsBefore=${reviewPage.at(-1).id}#avis">Avis plus anciens</a>` : ""}`;
 
   return page("Administration — espace Pro", `
     <h1>Espace Pro — administration</h1>
@@ -65,6 +89,7 @@ async function dashboard(db, flash) {
     <h2>Confirmations à envoyer au client (${outbox.length})</h2>
     <p class="muted">Le message part du téléphone de l'équipe (+33 6 49 83 14 34) : cliquez sur WhatsApp ou E-mail, vérifiez, envoyez.</p>${outboxHtml}
     <h2>Courses confirmées (${confirmed.length})</h2>${confirmedHtml}
+    <h2 id="avis">Avis publiés</h2>${reviewsHtml}${reviewNavigation}
     <h2>Établissements et utilisateurs</h2>${companiesHtml}
     <div class="card"><strong>Nouvel établissement</strong><br>
       <form method="post" action="/admin/companies"><input name="name" placeholder="Nom" required><input name="billing_address" placeholder="Adresse de facturation"><button>Ajouter</button></form></div>
@@ -116,14 +141,23 @@ export function createAdmin({ db, config }) {
     }
     await limiter.reset(key);
 
-    if (request.method === "GET" && path === "/admin") return html(200, await dashboard(db, url.searchParams.get("msg")));
+    if (request.method === "GET" && path === "/admin") {
+      const before = url.searchParams.get("reviewsBefore");
+      if (before !== null && (!/^[1-9]\d{0,14}$/.test(before) || !Number.isSafeInteger(Number(before)))) throw new HttpError(400, "Page d'avis invalide.");
+      return html(200, await dashboard(db, url.searchParams.get("msg"), before ? Number(before) : null));
+    }
     if (request.method !== "POST") throw new HttpError(405, "Méthode non autorisée.");
 
-    // Les formulaires envoient Origin : on refuse les envois venant d'un autre site (CSRF).
-    const origin = request.headers.get("origin");
-    if (origin && new URL(origin).host !== url.host) throw new HttpError(403, "Origine refusée.");
+    assertSameOrigin(request, url);
     const form = new URLSearchParams(await request.text());
     const field = (k, max = 200) => String(form.get(k) ?? "").trim().slice(0, max);
+
+    const review = /^\/admin\/reviews\/([1-9]\d{0,14})\/delete$/.exec(path);
+    if (review) {
+      const result = await db.run("DELETE FROM reviews WHERE id = ?", Number(review[1]));
+      if (!result.changes) throw new HttpError(404, "Avis introuvable.");
+      return redirect("Avis supprimé.");
+    }
 
     const target = await reservationFor(path);
     if (target) {

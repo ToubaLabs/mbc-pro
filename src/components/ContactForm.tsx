@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { site } from "@/data/site";
 import { useI18n } from "@/i18n/context";
 import { Field } from "./ui";
@@ -20,6 +20,11 @@ export default function ContactForm() {
   const [message, setMessage] = useState("");
   const [errors, setErrors] = useState<{ name?: string; email?: string; message?: string }>({});
   const [status, setStatus] = useState<Status>("idle");
+
+  // Lien direct vers le formulaire (/contact/#formulaire, ex. « Ouvrir un compte Pro ») : on l'affiche dès l'arrivée sur la page.
+  useEffect(() => {
+    if (window.location.hash === "#formulaire") document.getElementById("formulaire")?.scrollIntoView({ block: "start" });
+  }, []);
 
   const submit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -52,7 +57,7 @@ export default function ContactForm() {
 
   if (status === "sent") {
     return (
-      <div className="card card--pad stack" style={{ gap: 12 }}>
+      <div id="formulaire" className="card card--pad stack" style={{ gap: 12 }}>
         <h2 className="display-m">{t.contact.sentHeading}</h2>
         <p className="muted" style={{ margin: 0 }}>{t.contact.sentText}</p>
       </div>
@@ -60,7 +65,7 @@ export default function ContactForm() {
   }
 
   return (
-    <form className="card card--pad stack" style={{ gap: 20 }} action={site.contactFormEndpoint} method="POST" onSubmit={submit} noValidate>
+    <form id="formulaire" className="card card--pad stack" style={{ gap: 20 }} action={site.contactFormEndpoint} method="POST" onSubmit={submit} noValidate>
       <h2 className="display-m">{t.contact.formHeading}</h2>
       <p className="body-l muted" style={{ margin: 0 }}>{t.contact.formSubtitle}</p>
       <Field label={t.contact.nameLabel} error={errors.name}>

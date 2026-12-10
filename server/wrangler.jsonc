@@ -14,6 +14,8 @@
   "vars": {
     "SITE_URL": "https://v2.monacoblackcar.mc",
     "MAIL_FROM": "Monaco Black Car <no-reply@monacoblackcar.mc>",
-    "ALLOWED_ORIGINS": "https://v2.monacoblackcar.mc,https://monacoblackcar.mc,https://www.monacoblackcar.mc,https://mbcapps-pro.monacoblackcar.workers.dev,https://*-mbcapps-pro.monacoblackcar.workers.dev,https://*.monacoblackcar.mc"
+    "DISPATCH_EMAIL": "info@monacoblackcar.mc",
+    "ALLOWED_ORIGINS": "https://v2.monacoblackcar.mc,https://monacoblackcar.mc,https://www.monacoblackcar.mc,https://mbcapps-pro.monacoblackcar.workers.dev,https://*-mbcapps-pro.monacoblackcar.workers.dev,https://*.monacoblackcar.mc",
+    "REVIEW_ALLOWED_ORIGINS": "https://v2.monacoblackcar.mc,https://monacoblackcar.mc,https://www.monacoblackcar.mc,https://mbcapps-pro.monacoblackcar.workers.dev,https://*-mbcapps-pro.monacoblackcar.workers.dev,https://*.monacoblackcar.mc,https://monaco-black-car.mbcapps.workers.dev,https://prod.mbcapps.workers.dev,https://pr-*-monaco-black-car.mbcapps.workers.dev"
   }
 }

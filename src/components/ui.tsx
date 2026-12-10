@@ -25,15 +25,18 @@ export function Modal({ title, onClose, children }: { title: string; onClose: ()
   );
 }
 
-/** Image avec repli : si le fichier n'existe pas encore, un cadre neutre s'affiche. */
-export function Media({ src, alt, ratio = "16/10", className = "" }: { src?: string; alt: string; ratio?: string; className?: string }) {
+/**
+ * Image avec repli : si le fichier n'existe pas encore, un cadre neutre s'affiche.
+ * `priority` : image visible dès l'ouverture de la page (candidate au LCP), chargée sans attendre.
+ */
+export function Media({ src, alt, ratio = "16/10", className = "", priority = false }: { src?: string; alt: string; ratio?: string; className?: string; priority?: boolean }) {
   const [failed, setFailed] = useState(!src);
   const ref = useRef<HTMLImageElement>(null);
   // L'image peut échouer avant que React ne soit prêt : on vérifie aussi au montage.
   useEffect(() => { const i = ref.current; if (i && i.complete && i.naturalWidth === 0) setFailed(true); }, [src]);
   return (
     <div className={`media ${failed ? "media--empty" : ""} ${className}`} style={{ aspectRatio: ratio }} data-label={alt}>
-      {!failed && <img ref={ref} src={src} alt={alt} loading="lazy" onError={() => setFailed(true)} />}
+      {!failed && <img ref={ref} src={src} alt={alt} loading={priority ? "eager" : "lazy"} fetchPriority={priority ? "high" : undefined} decoding="async" onError={() => setFailed(true)} />}
     </div>
   );
 }
@@ -64,7 +67,7 @@ export function Progress({ step }: { step: 1 | 2 | 3 }) {
   const { t } = useI18n();
   const { user } = usePro();
   // Espace Pro (v1.3) : la 3e étape devient « Confirmation » pour un client Pro connecté
-  const steps = [t.common.trip, t.step2.vehicle, user ? "Confirmation" : "WhatsApp"];
+  const steps = [t.common.trip, t.step2.vehicle, user ? t.pro.confirmStep : "WhatsApp"];
   return (
     <ol className="progress" aria-label={t.accessibility.step.replace("{step}", String(step))}>
       {steps.map((s, i) => (
@@ -114,7 +117,7 @@ export function ArticleImage({ slug, image, ratio = "16/10", linkedCredit = fals
   const { t } = useI18n();
   return (
     <figure style={{ margin: 0 }}>
-      <Media src={`/images/journal/${slug}.jpg`} alt={image?.alt ?? t.journal.imageFallback} ratio={ratio} />
+      <Media src={`/images/journal/${slug}.jpg`} alt={image?.alt ?? t.journal.imageFallback} ratio={ratio} priority={linkedCredit} />
       {image && (
         <figcaption className="caption muted" style={{ marginTop: 8 }}>
           © {linkedCredit ? <a href={image.source} target="_blank" rel="noopener noreferrer">{image.author}</a> : image.author}

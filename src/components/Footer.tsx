@@ -2,10 +2,11 @@
 
 import Link from "@/i18n/LocalizedLink";
 import { site } from "@/data/site";
+import { transferCopy } from "@/data/transfers";
 import { useI18n } from "@/i18n/context";
 
 export default function Footer() {
-  const { t } = useI18n();
+  const { locale, t } = useI18n();
   return (
     <footer className="footer">
       <div className="container">
@@ -19,6 +20,7 @@ export default function Footer() {
           <div className="footer__col">
             <div className="label">{t.footer.servicesHeading}</div>
             <Link href="/services/transferts-aeroport/">{t.footer.transfers}</Link>
+            <Link href="/transferts/">{transferCopy(locale).linkLabel}</Link>
             <Link href="/evenements/">{t.footer.events}</Link>
             <Link href="/services/mise-a-disposition/">{t.footer.rental}</Link>
           </div>

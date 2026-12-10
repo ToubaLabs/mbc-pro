@@ -1,10 +1,12 @@
 "use client";
 
-import { Suspense } from "react";
+import { Suspense, useState } from "react";
+import Link from "@/i18n/LocalizedLink";
 import { useBooking } from "@/lib/booking";
+import { bookingQuery, isAirportAddress, isBookingComplete } from "@/lib/query";
 import { bookingMessage, whatsappLink } from "@/lib/whatsapp";
 import { site } from "@/data/site";
-import { Progress } from "@/components/ui";
+import { Field, Progress } from "@/components/ui";
 import TripSummary from "@/components/TripSummary";
 import QrCode from "@/components/QrCode";
 import { WhatsAppIcon } from "@/components/WhatsAppButton";
@@ -16,9 +18,21 @@ function Step3() {
   const [b] = useBooking();
   const { t } = useI18n();
   const { user } = usePro();
+  const [flight, setFlight] = useState("");
+  if (!isBookingComplete(b)) {
+    return (
+      <div className="container booking" style={{ display: "block" }}>
+        <div className="empty">
+          <h1 className="display-s">{t.step2.emptyTitle}</h1>
+          <p className="muted">{t.step2.emptyText}</p>
+          <Link href={`/reserver/?${bookingQuery(b)}`} className="btn btn--primary">{t.step2.indicateTrip}</Link>
+        </div>
+      </div>
+    );
+  }
   // Espace Pro (v1.3) : client Pro connecté → étape « Confirmation » (validation par e-mail et WhatsApp)
   if (user) return <ProConfirm b={b} />;
-  const message = bookingMessage(b);
+  const message = bookingMessage({ ...b, flight: flight.trim().toUpperCase() });
   const link = whatsappLink(message);
   return (
     <>
@@ -28,6 +42,11 @@ function Step3() {
           <Progress step={3} />
           <h1 className="display-l">{t.step3.title}</h1>
           <p className="body-l muted" style={{ margin: 0 }}>{t.step3.subtitle}</p>
+          {(isAirportAddress(b.from) || isAirportAddress(b.to)) && (
+            <Field label={t.step3.flightLabel}>
+              <input value={flight} onChange={(e) => setFlight(e.target.value)} maxLength={12} placeholder={t.step3.flightPlaceholder} autoComplete="off" />
+            </Field>
+          )}
           <div className="wa-preview">
             <span className="wa-preview__head">{t.step3.messagePreview}</span>
             <pre>{message}</pre>

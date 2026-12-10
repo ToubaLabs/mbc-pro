@@ -10,14 +10,14 @@ export function createNotifier({ endpoint, siteUrl, resendApiKey = "", mailFrom 
      */
     async mail({ to, subject, text, html }) {
       if (!resendApiKey || !mailFrom) {
-        log.warn(`[notify] RESEND_API_KEY ou MAIL_FROM non défini, e-mail client non envoyé : ${subject}`);
+        log.warn(`[notify] RESEND_API_KEY ou MAIL_FROM non défini, e-mail non envoyé : ${subject}`);
         return false;
       }
       try {
         const res = await fetchImpl("https://api.resend.com/emails", {
           method: "POST",
           headers: { "Content-Type": "application/json", Authorization: `Bearer ${resendApiKey}` },
-          body: JSON.stringify({ from: mailFrom, to: [to], subject, text, html }),
+          body: JSON.stringify({ from: mailFrom, to: Array.isArray(to) ? to : [to], subject, text, html }),
         });
         if (!res.ok) log.warn(`[notify] Resend a répondu ${res.status} pour : ${subject}`);
         return res.ok;
